@@ -187,6 +187,13 @@
       .ctl-btn.pressed, .ctl-btn:active{ transform:translateY(4px); box-shadow:0 1px 0 rgba(0,0,0,.6); }
       .ctl-arrow{ font-size:1.15em; line-height:1; }
 
+      #leaderboard { width:min(92vw, 440px); max-height:85dvh; overflow:auto; }
+      #leaderboard input { width:100%; padding:9px; font:inherit; margin:4px 0 10px; }
+      #leaderboard ol { display:block; padding-inline-start:28px; }
+      #leaderboard li { display:list-item; overflow-wrap:anywhere; margin-bottom:5px; }
+      #leaderboard h2, #leaderboard p { margin-bottom:10px; }
+      #leaderboard .btn-row { margin-top:14px; }
+
       /* ---------- Directions dialog ---------- */
       .card{
         width:min(32rem, calc(100% - 2rem)); max-height:calc(100% - 2rem);
@@ -304,6 +311,7 @@
         <p>The final whistle blows at Memorial Stadium. You’re the lone Iowa fan in a sea of Husker red. Race down the stairs, through the concourse, and across the parking lot to the Hawkeye bus.</p>
         <button class="btn" id="startBtn" type="button">Make a Run for It!</button>
         <a class="help-link" id="helpLink" href="#howToPlay">How to Play</a>
+        <button class="btn ghost" type="button" data-leaderboard="view">Leaderboard</button>
       </section>
 
       <div class="game-frame" id="gameFrame" tabindex="-1" hidden>
@@ -366,6 +374,7 @@
               <div class="btn-row">
                 <button class="btn" id="retryBtn" type="button">↻ Try This Level Again</button>
                 <button class="btn ghost" id="restartBtn" type="button">Start Over</button>
+                <button class="btn ghost" type="button" data-leaderboard="post">Leaderboard</button>
               </div>
             </div>
           </div>
@@ -384,7 +393,10 @@
                 <div class="final-stat"><span class="v" id="winCorn">0</span><span class="k">Corn grabbed</span></div>
                 <div class="final-stat"><span class="v" id="winLives">3</span><span class="k">Lives left</span></div>
               </div>
-              <button class="btn" id="playAgainBtn" type="button">↻ Play Again</button>
+              <div class="btn-row">
+                <button class="btn" id="playAgainBtn" type="button">↻ Play Again</button>
+                <button class="btn ghost" type="button" data-leaderboard="post">Leaderboard</button>
+              </div>
             </div>
           </div>
 
@@ -416,6 +428,20 @@
           <li><span class="tag grab">Grab</span><span>Collect corn for 50 points each. You have three lives to reach the Hawkeye bus.</span></li>
         </ul>
         <form method="dialog"><button class="btn ghost" type="submit">Back</button></form>
+      </dialog>
+
+      <dialog class="card" id="leaderboard" aria-labelledby="leaderboardTitle">
+        <h2 id="leaderboardTitle">Leaderboard</h2>
+        <form id="scoreForm" hidden>
+          <p id="scoreToPost"></p>
+          <label for="scoreNickname">Public nickname</label>
+          <input id="scoreNickname" maxlength="22" required autocomplete="off" />
+          <button class="btn" id="postScore" type="submit">Post Score</button>
+        </form>
+        <p id="postStatus" role="status"></p>
+        <p id="boardStatus" role="status"></p>
+        <ol id="topScores" aria-label="Top scores"></ol>
+        <form class="btn-row" method="dialog"><button class="btn ghost" type="submit">Back</button></form>
       </dialog>
 
       <footer>A fan-made cartoon game, made for fun. Not affiliated with the University of Iowa or the University of Nebraska.</footer>
@@ -620,6 +646,7 @@
             announce(level === 1 ? "Level 1 cleared! Head into the concourse." : "Level 2 cleared! Now swerve through the parking lot.");
           } else {
             state = "win";
+            recordFinish();
             sFanfare();
             document.getElementById("winScore").textContent = score;
             document.getElementById("winCorn").textContent = corn;
@@ -630,6 +657,7 @@
         }
         function gameOver() {
           state = "over";
+          recordFinish();
           document.getElementById("overScore").textContent = score;
           document.getElementById("overLevel").textContent = level;
           document.getElementById("overCorn").textContent = corn;
@@ -1642,6 +1670,88 @@
         }
         requestAnimationFrame(loop);
 
+        /* ---------------- Shared leaderboard ---------------- */
+        var leaderboard = document.getElementById("leaderboard");
+        var scoreForm = document.getElementById("scoreForm");
+        var nickname = document.getElementById("scoreNickname");
+        var postButton = document.getElementById("postScore");
+        var postStatus = document.getElementById("postStatus");
+        var boardStatus = document.getElementById("boardStatus");
+        var topScores = document.getElementById("topScores");
+        var scoreEndpoint = "https://family-arcade-scores.movingllama11.chatgpt.site/scores?game=sea&mode=escape";
+        var finishedRun;
+        var refreshVersion = 0;
+
+        function recordFinish() {
+          finishedRun = { id: crypto.randomUUID(), points: score, pending: false, posted: false };
+        }
+
+        async function refreshLeaderboard() {
+          var version = ++refreshVersion;
+          topScores.replaceChildren();
+          boardStatus.textContent = "Loading scores…";
+          try {
+            var response = await fetch(scoreEndpoint);
+            if (!response.ok) throw new Error("Leaderboard request failed");
+            var rows = await response.json();
+            if (version !== refreshVersion) return;
+            for (var row of rows) {
+              var item = document.createElement("li");
+              item.textContent = row.name + " · " + row.points.toLocaleString() + " pts";
+              topScores.append(item);
+            }
+            boardStatus.textContent = rows.length ? "" : "No scores posted yet.";
+          } catch {
+            if (version === refreshVersion) boardStatus.textContent = "Scores couldn’t load. Reopen the leaderboard to retry.";
+          }
+        }
+
+        function showPostingStatus(run) {
+          postButton.disabled = run.pending || run.posted;
+          postStatus.textContent = run.posted ? "Score posted!" : run.pending ? "Posting…" : "";
+        }
+
+        for (var leaderboardButton of document.querySelectorAll("[data-leaderboard]")) {
+          leaderboardButton.addEventListener("click", function (event) {
+            var run = event.currentTarget.dataset.leaderboard === "post" ? finishedRun : null;
+            scoreForm.hidden = !run;
+            postStatus.textContent = "";
+            if (run) {
+              document.getElementById("scoreToPost").textContent = "Post your " + run.points.toLocaleString() + " points with a public nickname.";
+              showPostingStatus(run);
+            }
+            leaderboard.showModal();
+            refreshLeaderboard();
+          });
+        }
+
+        scoreForm.addEventListener("submit", async function (event) {
+          event.preventDefault();
+          var run = finishedRun;
+          var name = nickname.value.trim();
+          if (!name || run.pending || run.posted) return;
+          run.pending = true;
+          showPostingStatus(run);
+          try {
+            var response = await fetch(scoreEndpoint, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id: run.id, name: name, points: run.points, ms: 0 })
+            });
+            if (!response.ok) throw new Error("Score submission failed");
+            run.posted = true;
+          } catch {
+            run.posted = false;
+          } finally {
+            run.pending = false;
+            if (finishedRun === run && !scoreForm.hidden) {
+              showPostingStatus(run);
+              if (!run.posted) postStatus.textContent = "Couldn’t post your score. Try again.";
+            }
+            if (run.posted && leaderboard.open) refreshLeaderboard();
+          }
+        });
+
         /* ---------------- Input ---------------- */
         function setDuck(v) {
           if (state !== "playing") return;
@@ -1649,7 +1759,7 @@
           player.duck = v;
         }
         document.addEventListener("keydown", function (e) {
-          if (directions.open || (e.code === "Enter" && e.target.closest("button, a, video"))) return;
+          if (leaderboard.open || directions.open || (e.code === "Enter" && e.target.closest("button, a, video"))) return;
           if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
             if (state === "playing") { e.preventDefault(); if (!e.repeat) jump(); }
           } else if (e.code === "ArrowDown" || e.code === "KeyS") {
