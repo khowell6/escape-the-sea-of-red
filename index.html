@@ -844,7 +844,7 @@
             var inset = 9;
             if (player.inv <= 0 &&
                 px + pw - inset > o.x + inset && px + inset < o.x + o.w - inset &&
-                pBot - 4 > oTop && pTop < oBot - 2) {
+                (o.kind === "lane" ? player.lane === o.lane : pBot - 4 > oTop && pTop < oBot - 2)) {
               hitObstacle();
               obstacles.splice(i, 1);
               if (state !== "playing") return;
