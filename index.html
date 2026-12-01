@@ -1,0 +1,1749 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="Play as a lone Iowa Hawkeye fan racing through Nebraska’s Memorial Stadium. Dodge obstacles, grab golden corn, and make it to the Hawkeye bus in this three-level arcade runner." />
+    <meta name="theme-color" content="#842c3b" />
+    <meta name="apple-mobile-web-app-title" content="Sea of Red" />
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <title>Escape the Sea of Red</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;0,900;1,700&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      * { box-sizing: border-box; }
+      :root{
+        --bg:#f6f1e8;
+        --bg-2:#eae3d8;
+        --panel:#fffcf6;
+        --panel-2:#f5ede1;
+        --ink:#28231f;
+        --ink-soft:#5c5049;
+        --red:#963749;
+        --red-dark:#782838;
+        --red-deep:#6b2934;
+        --gold:#edbe54;
+        --gold-dark:#c89431;
+        --black:#24201e;
+        --line:#ded0c4;
+        --shadow:0 18px 40px rgba(79,50,43,.12);
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#211d1c;
+          --bg-2:#292321;
+          --panel:#332927;
+          --panel-2:#3b302d;
+          --ink:#f6ebdd;
+          --ink-soft:#d4beb3;
+          --red:#e6929d;
+          --red-dark:#963749;
+          --red-deep:#e5b3b8;
+          --gold:#edbe54;
+          --gold-dark:#edbe54;
+          --black:#201b19;
+          --line:#554440;
+          --shadow:0 18px 40px rgba(0,0,0,.5);
+        }
+      }
+      html{ scroll-behavior:smooth; }
+      body{
+        margin:0;
+        background:
+          radial-gradient(900px 420px at 15% -60px, rgba(132,44,59,.09), transparent 60%),
+          radial-gradient(800px 400px at 90% -40px, rgba(237,190,84,.10), transparent 60%),
+          linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+        color:var(--ink);
+        font-family:"Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+        -webkit-font-smoothing:antialiased;
+      }
+      .wrap{ max-width:1040px; margin:0 auto; padding:18px 16px 40px; }
+
+      /* ---------- Intro strip ---------- */
+      .intro{
+        text-align:center;
+        margin:6px 2px 14px;
+      }
+      .intro h1{
+        font-family:"Luckiest Guy", "Nunito", sans-serif;
+        font-weight:400;
+        font-size:clamp(1.55rem, 4.6vw, 2.5rem);
+        line-height:1.02; letter-spacing:.01em;
+        margin:0 0 6px;
+        color:var(--ink);
+      }
+      .intro h1 .red{ color:var(--red); }
+      .intro h1 .gold{
+        color:var(--gold-dark);
+        text-shadow:0 2px 0 rgba(20,16,14,.85);
+        -webkit-text-stroke:.5px rgba(20,16,14,.6);
+      }
+
+      /* ---------- Game frame ---------- */
+      .game-frame{
+        background:var(--black);
+        border:3px solid var(--black);
+        border-radius:20px;
+        overflow:hidden;
+        box-shadow:var(--shadow);
+      }
+      .hud{
+        display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+        background:var(--black); color:#f6ebdd;
+        padding:10px 14px 12px;
+      }
+      .hud .hud-item{ display:flex; align-items:center; gap:7px; font-weight:900; font-size:.92rem; white-space:nowrap; }
+      .hud .hud-label{ font-size:.68rem; letter-spacing:.12em; text-transform:uppercase; color:#e5b3b8; font-weight:900; }
+      .hud .score-num{ font-family:"Luckiest Guy", sans-serif; font-weight:400; font-size:1.25rem; color:var(--gold); letter-spacing:.03em; min-width:3.2ch; }
+      .hud .level-name{ font-family:"Luckiest Guy", sans-serif; font-weight:400; font-size:1.02rem; letter-spacing:.03em; color:#fff; }
+      .hearts{ font-size:1.05rem; letter-spacing:2px; color:#e999a5; line-height:1; }
+      .hearts .lost{ color:#5a4a48; }
+      .corn-count{ color:var(--gold); font-weight:900; }
+      .progress-wrap{ flex:1 1 180px; min-width:150px; }
+      .progress-top{ display:flex; justify-content:space-between; align-items:baseline; font-size:.72rem; font-weight:900; letter-spacing:.1em; text-transform:uppercase; color:#e5b3b8; margin-bottom:4px; }
+      .progress-top .yards{ color:#fff; letter-spacing:.02em; text-transform:none; font-size:.82rem; }
+      .progress-track{ height:12px; background:#3a2323; border-radius:999px; overflow:hidden; border:1px solid #5a3535; }
+      .progress-fill{
+        height:100%; width:0%;
+        background:repeating-linear-gradient(45deg, var(--gold) 0 10px, var(--gold-dark) 10px 20px);
+        border-radius:999px;
+        transition:width .2s linear;
+      }
+      .hud-btn{
+        appearance:none; border:2px solid #5a3535; background:#332927; color:#f6ebdd;
+        border-radius:10px; padding:6px 12px; font-family:inherit; font-weight:900; font-size:.85rem;
+        cursor:pointer; min-height:38px; min-width:44px;
+      }
+      .hud-btn:hover{ background:#3d2020; }
+      .hud-btn:focus-visible, .btn:focus-visible, .ctl-btn:focus-visible{ outline:3px solid var(--gold); outline-offset:2px; }
+
+      .stage{ position:relative; background:#87ceeb; }
+      canvas#game{ display:block; width:100%; height:auto; aspect-ratio:16/9; touch-action:none; }
+
+      /* ---------- Overlays ---------- */
+      .overlay{
+        position:absolute; inset:0;
+        display:none;
+        align-items:center; justify-content:center;
+        padding:16px;
+        background:rgba(16,4,6,.55);
+        text-align:center;
+      }
+      .overlay.show{ display:flex; }
+      .overlay-card{
+        background:var(--panel); color:var(--ink);
+        border:3px solid var(--black); border-radius:18px;
+        box-shadow:8px 8px 0 rgba(0,0,0,.45);
+        max-width:560px; width:100%;
+        padding:clamp(16px, 3.5vw, 30px);
+        max-height:100%; overflow:auto;
+      }
+      .overlay-card h2{
+        font-family:"Luckiest Guy", sans-serif; font-weight:400;
+        font-size:clamp(1.7rem, 5.5vw, 2.7rem); line-height:1.02; margin:0 0 8px; letter-spacing:.01em;
+      }
+      .overlay-card h2 .red{ color:var(--red); }
+      .overlay-card h2 .gold{ color:var(--gold-dark); }
+      .overlay-card p{ margin:0 0 12px; font-weight:700; color:var(--ink-soft); font-size:clamp(.92rem,2.4vw,1.02rem); }
+      .overlay-card p strong{ color:var(--ink); }
+      .btn{
+        appearance:none; cursor:pointer;
+        font-family:"Luckiest Guy", sans-serif; font-weight:400; letter-spacing:.04em;
+        font-size:clamp(1.05rem, 3vw, 1.3rem);
+        color:var(--black); background:var(--gold);
+        border:3px solid var(--black); border-radius:14px;
+        padding:12px 30px; min-height:52px;
+        box-shadow:0 5px 0 var(--black);
+        transition:transform .08s ease, box-shadow .08s ease;
+      }
+      .btn:active{ transform:translateY(4px); box-shadow:0 1px 0 var(--black); }
+      .btn.red{ background:var(--red-dark); color:#fff; }
+      .btn.ghost{ background:var(--panel); color:var(--ink); font-size:1rem; padding:10px 20px; min-height:48px; }
+      .btn-row{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+      .final-stats{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin:0 0 16px; }
+      .final-stat{ background:var(--panel-2); border:2px solid var(--line); border-radius:12px; padding:8px 16px; }
+      .final-stat .v{ font-family:"Luckiest Guy", sans-serif; font-size:1.4rem; display:block; line-height:1.1; }
+      .final-stat .k{ font-size:.68rem; letter-spacing:.11em; text-transform:uppercase; font-weight:900; color:var(--ink-soft); }
+
+      /* ---------- Touch controls ---------- */
+      .touch-controls{
+        display:flex; gap:12px; padding:12px 14px 14px; background:var(--black);
+      }
+      .ctl-btn{
+        flex:1; appearance:none; cursor:pointer; user-select:none; -webkit-user-select:none; touch-action:none;
+        border-radius:14px; border:3px solid #000;
+        font-family:"Luckiest Guy", sans-serif; font-weight:400; letter-spacing:.05em;
+        font-size:clamp(1rem, 3.4vw, 1.25rem);
+        padding:14px 10px; min-height:58px;
+        display:flex; align-items:center; justify-content:center; gap:9px;
+      }
+      .ctl-btn.jump{ background:var(--gold); color:#000; box-shadow:0 5px 0 #6b5200; }
+      .ctl-btn.duck{ background:var(--red-dark); color:#fff; box-shadow:0 5px 0 #5c0213; }
+      .ctl-btn.pressed, .ctl-btn:active{ transform:translateY(4px); box-shadow:0 1px 0 rgba(0,0,0,.6); }
+      .ctl-arrow{ font-size:1.15em; line-height:1; }
+
+      /* ---------- Directions dialog ---------- */
+      .card{
+        width:min(32rem, calc(100% - 2rem)); max-height:calc(100% - 2rem);
+        background:var(--panel); color:var(--ink); border:2px solid var(--line);
+        border-radius:16px; padding:18px 20px;
+      }
+      .card::backdrop{ background:rgba(20,16,14,.7); }
+      .card h2{
+        font-family:"Luckiest Guy", sans-serif; font-weight:400;
+        margin:0 0 10px; font-size:1.4rem;
+      }
+      .card form{ margin-top:12px; text-align:right; }
+      .card ul{ margin:0; padding:0; list-style:none; }
+      .card li{ padding:7px 0; font-weight:700; color:var(--ink-soft); border-bottom:1px dashed var(--line); display:flex; gap:10px; align-items:baseline; }
+      .card li:last-child{ border-bottom:none; }
+      .card li strong{ color:var(--ink); }
+      .tag{
+        flex:none; font-size:.66rem; font-weight:900; letter-spacing:.09em; text-transform:uppercase;
+        border-radius:6px; padding:3px 7px; color:#fff; background:var(--red); transform:translateY(-1px);
+      }
+      .tag.jump{ background:var(--gold-dark); color:#000; }
+      .tag.duck{ background:var(--red-dark); }
+      .tag.grab{ background:#3e8914; }
+      footer{ margin-top:18px; text-align:center; font-size:.82rem; font-weight:700; color:var(--ink-soft); }
+      .sr-live{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+      @media (max-width: 640px){
+        .overlay{ padding:8px; }
+        .overlay-card{ padding:12px 14px; border-radius:14px; box-shadow:5px 5px 0 rgba(0,0,0,.45); }
+        .overlay-card h2{ font-size:1.45rem; margin-bottom:5px; }
+        .overlay-card h2 br{ display:none; }
+        .overlay-card p{ font-size:.84rem; margin-bottom:9px; }
+        .overlay-card .btn{ font-size:1rem; padding:9px 22px; min-height:46px; }
+        .final-stats{ gap:6px; margin-bottom:10px; }
+        .final-stat{ padding:5px 10px; }
+        .final-stat .v{ font-size:1.05rem; }
+        .btn-row{ gap:8px; }
+        .btn-row .btn, .overlay-card .btn.ghost{ font-size:.88rem; padding:8px 14px; min-height:44px; }
+      }
+      /* ---------- Polish: animation & graphics upgrades ---------- */
+      @keyframes cardPop{
+        0%{ transform:scale(.92) translateY(10px); opacity:0; }
+        60%{ transform:scale(1.02) translateY(-2px); opacity:1; }
+        100%{ transform:scale(1) translateY(0); opacity:1; }
+      }
+      @keyframes shimmer{ 0%{ background-position:0 0; } 100%{ background-position:40px 0; } }
+      .overlay.show .overlay-card{ animation:cardPop .38s cubic-bezier(.2,1.4,.4,1) both; }
+      /* ---------- Intro video ---------- */
+      .launch{
+        max-width:680px; margin:0 auto; text-align:center;
+        background:var(--panel); padding:clamp(12px, 3vw, 24px);
+        border:2px solid var(--line); border-radius:20px; box-shadow:var(--shadow);
+      }
+      .launch[hidden], .game-frame[hidden]{ display:none; }
+      .launch video{
+        display:block; width:100%; aspect-ratio:16/9; object-fit:contain;
+        border-radius:12px; background:#000;
+      }
+      .launch p{ margin:14px auto; max-width:48ch; font-weight:700; color:var(--ink-soft); }
+      .help-link{
+        display:table; margin:12px auto 0; padding:7px 12px;
+        color:var(--ink); font-weight:900; text-underline-offset:3px;
+      }
+      .video-caption{
+        margin-top:7px; font-size:.84rem; font-weight:900; color:var(--ink-soft);
+      }
+      .video-caption strong{ color:var(--ink); }
+      /* ---------- Ending videos (win / game over) ---------- */
+      .ending-video{ margin:0 0 12px; }
+      .ending-video video{
+        display:block; width:100%; aspect-ratio:16/9; object-fit:cover;
+        border:3px solid var(--black); border-radius:12px; background:#000;
+        box-shadow:0 6px 18px rgba(0,0,0,.25);
+      }
+      #ovWin .overlay-card, #ovOver .overlay-card{ max-width:620px; }
+      @media (max-width:640px){
+        .video-caption{ font-size:.78rem; margin-top:5px; }
+        .ending-video{ margin-bottom:8px; }
+        .ending-video video{ max-height:132px; }
+      }
+      .tag.swerve{ background:#ff7a1a; color:#000; }
+      .progress-fill{
+        background-size:40px 100%;
+        animation:shimmer .7s linear infinite;
+      }
+      .game-frame{
+        box-shadow:var(--shadow), 0 0 0 1px rgba(255,205,0,.18), 0 24px 60px rgba(79,50,43,.14);
+      }
+      .btn{ transition:transform .12s ease, box-shadow .12s ease, filter .15s ease; }
+      .btn:hover{ filter:brightness(1.06); transform:translateY(-1px); box-shadow:0 6px 0 var(--black); }
+      .hud-btn{ transition:background .15s ease, transform .1s ease; }
+      .hud-btn:active{ transform:scale(.96); }
+      .ctl-btn{ transition:transform .08s ease, box-shadow .08s ease, filter .12s ease; }
+      .ctl-btn:hover{ filter:brightness(1.07); }
+      .score-num{ display:inline-block; transition:transform .12s ease; }
+      .score-num.bump{ transform:scale(1.22) rotate(-2deg); }
+      canvas#game{ image-rendering:auto; }
+
+      @media (prefers-reduced-motion: reduce){
+        html{ scroll-behavior:auto; }
+        .btn, .progress-fill{ transition:none; animation:none; }
+        .overlay.show .overlay-card{ animation:none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <header class="intro">
+        <h1>Escape the <span class="gold">Sea</span> of <span class="red">Red</span></h1>
+      </header>
+
+      <section id="ovMenu" class="launch" aria-label="Game introduction">
+        <video id="introVideo" src="assets/intro.mp4" poster="assets/intro.jpg" autoplay muted playsinline controls preload="auto" aria-label="Cartoon video of a lone Iowa Hawkeyes fan in black and gold sitting in a crowd of red Nebraska fans"></video>
+        <p>The final whistle blows at Memorial Stadium. You’re the lone Iowa fan in a sea of Husker red. Race down the stairs, through the concourse, and across the parking lot to the Hawkeye bus.</p>
+        <button class="btn" id="startBtn" type="button">Make a Run for It!</button>
+        <a class="help-link" id="helpLink" href="#howToPlay">How to Play</a>
+      </section>
+
+      <div class="game-frame" id="gameFrame" tabindex="-1" hidden>
+        <div class="hud" aria-label="Game status">
+          <div class="hud-item" style="flex-direction:column; align-items:flex-start; gap:0;">
+            <span class="hud-label" id="hudLevelLabel">Level 1</span>
+            <span class="level-name" id="hudLevelName">Down the Stairs</span>
+          </div>
+          <div class="hud-item" style="flex-direction:column; align-items:flex-start; gap:0;">
+            <span class="hud-label">Score</span>
+            <span class="score-num" id="hudScore">0</span>
+          </div>
+          <div class="hud-item" style="flex-direction:column; align-items:flex-start; gap:0;">
+            <span class="hud-label">Corn</span>
+            <span class="corn-count" id="hudCorn">🌽 0</span>
+          </div>
+          <div class="hud-item" style="flex-direction:column; align-items:flex-start; gap:0;">
+            <span class="hud-label">Lives</span>
+            <span class="hearts" id="hudHearts" aria-label="3 lives">♥♥♥</span>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-top"><span id="hudProgressLabel">Progress to the exit</span><span class="yards" id="hudYards">120 yds to go</span></div>
+            <div class="progress-track"><div class="progress-fill" id="hudProgress"></div></div>
+          </div>
+          <button class="hud-btn" id="pauseBtn" type="button" aria-label="Pause game">⏸ Pause</button>
+          <button class="hud-btn" id="soundBtn" type="button" aria-label="Turn sound off">🔊 Sound</button>
+        </div>
+
+        <div class="stage">
+          <canvas id="game" width="960" height="540" role="img" aria-label="Cartoon game: an Iowa Hawkeyes fan running through Memorial Stadium, dodging obstacles in a sea of red Nebraska fans."></canvas>
+
+          <!-- LEVEL COMPLETE -->
+          <div class="overlay" id="ovComplete">
+            <div class="overlay-card">
+              <h2 id="completeTitle">Stairs Cleared!</h2>
+              <p id="completeText">You made it down to the concourse. One more dash to the exit gates!</p>
+              <div class="final-stats">
+                <div class="final-stat"><span class="v" id="completeScore">0</span><span class="k">Score</span></div>
+                <div class="final-stat"><span class="v" id="completeCorn">0</span><span class="k">Corn grabbed</span></div>
+                <div class="final-stat"><span class="v" id="completeLives">3</span><span class="k">Lives left</span></div>
+              </div>
+              <button class="btn red" id="nextLevelBtn" type="button">Into the Concourse →</button>
+            </div>
+          </div>
+
+          <!-- GAME OVER -->
+          <div class="overlay" id="ovOver">
+            <div class="overlay-card">
+              <h2>Swallowed by <br />the <span class="red">Sea of Red!</span></h2>
+              <div class="ending-video">
+                <video id="loseVideo" src="assets/caught.mp4" poster="assets/caught.jpg" muted loop playsinline controls preload="metadata" aria-label="Funny cartoon video of Nebraska fans in red playfully taking over around the lone Iowa fan in the parking lot"></video>
+                <div class="video-caption">😂 <strong>The takeover!</strong> They got you — red hats stacked on your Iowa cap, a giant foam finger, and a conga line you never signed up for.</div>
+              </div>
+              <p id="overText">The crowd closed in. So close to the exit, too!</p>
+              <div class="final-stats">
+                <div class="final-stat"><span class="v" id="overScore">0</span><span class="k">Score</span></div>
+                <div class="final-stat"><span class="v" id="overLevel">1</span><span class="k">Level reached</span></div>
+                <div class="final-stat"><span class="v" id="overCorn">0</span><span class="k">Corn grabbed</span></div>
+              </div>
+              <div class="btn-row">
+                <button class="btn" id="retryBtn" type="button">↻ Try This Level Again</button>
+                <button class="btn ghost" id="restartBtn" type="button">Start Over</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- WIN -->
+          <div class="overlay" id="ovWin">
+            <div class="overlay-card">
+              <h2>🎉 You <span class="gold">Escaped!</span> 🎉</h2>
+              <div class="ending-video">
+                <video id="winVideo" src="assets/escape.mp4" poster="assets/escape.jpg" muted loop playsinline controls preload="metadata" aria-label="Cartoon video of the Iowa Hawkeyes fan celebrating at the Hawkeye bus in the parking lot at sunset with gold confetti"></video>
+                <div class="video-caption">🚌 <strong>You made it to the bus!</strong> Fists up, gold confetti falling, and a victory dance at sunset — home free!</div>
+              </div>
+              <p>Down the stairs, through the concourse, and weaving through the parking lot to the Hawkeye bus — into the sweet Nebraska sunset. <strong>Go Hawks!</strong></p>
+              <div class="final-stats">
+                <div class="final-stat"><span class="v" id="winScore">0</span><span class="k">Final score</span></div>
+                <div class="final-stat"><span class="v" id="winCorn">0</span><span class="k">Corn grabbed</span></div>
+                <div class="final-stat"><span class="v" id="winLives">3</span><span class="k">Lives left</span></div>
+              </div>
+              <button class="btn" id="playAgainBtn" type="button">↻ Play Again</button>
+            </div>
+          </div>
+
+          <!-- PAUSE -->
+          <div class="overlay" id="ovPause">
+            <div class="overlay-card">
+              <h2>Paused</h2>
+              <p>Catching your breath behind a pillar. The sea of red can wait.</p>
+              <div class="btn-row">
+                <button class="btn" id="resumeBtn" type="button">▶ Keep Running</button>
+                <button class="btn ghost" id="pauseRestartBtn" type="button">Start Over</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="touch-controls">
+          <button class="ctl-btn duck" id="duckBtn" type="button" aria-label="Duck (hold)"><span class="ctl-arrow">▼</span> Duck</button>
+          <button class="ctl-btn jump" id="jumpBtn" type="button" aria-label="Jump">Jump <span class="ctl-arrow">▲</span></button>
+        </div>
+      </div>
+
+      <dialog class="card" id="howToPlay" aria-labelledby="howHead">
+        <h2 id="howHead">How to Play</h2>
+        <ul>
+          <li><span class="tag jump">Jump</span><span>Press <strong>Space</strong> or <strong>↑</strong>, or tap <strong>Jump</strong>, to clear obstacles in Levels 1 and 2.</span></li>
+          <li><span class="tag duck">Duck</span><span>Hold <strong>↓</strong> or <strong>Duck</strong> to get under banners, signs, and low pipes.</span></li>
+          <li><span class="tag swerve">Swerve</span><span>In Level 3, press <strong>↑</strong> or <strong>↓</strong>, or tap the <strong>Swerve</strong> buttons, to switch lanes and dodge cars and tailgates.</span></li>
+          <li><span class="tag grab">Grab</span><span>Collect corn for 50 points each. You have three lives to reach the Hawkeye bus.</span></li>
+        </ul>
+        <form method="dialog"><button class="btn ghost" type="submit">Back</button></form>
+      </dialog>
+
+      <footer>A fan-made cartoon game, made for fun. Not affiliated with the University of Iowa or the University of Nebraska.</footer>
+      <p class="sr-live" aria-live="polite" id="liveRegion"></p>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var W = 960, H = 540, GROUND = 452;
+        var canvas = document.getElementById("game");
+        var ctx = canvas.getContext("2d");
+
+        var LEVELS = [
+          { name: "Down the Stairs", target: 13800, startSpeed: 6.0, endSpeed: 8.6, yards: 120 },
+          { name: "Through the Concourse", target: 15800, startSpeed: 7.2, endSpeed: 10.2, yards: 120 },
+          { name: "Parking Lot Dash", target: 15000, startSpeed: 7.0, endSpeed: 10.6, yards: 110 }
+        ];
+        var LANE_Y = [318, 392, 466]; // Level 3 lane feet positions (top, middle, bottom)
+
+        var state = "menu"; // menu | playing | paused | complete | over | win
+        var level = 1;
+        var score = 0, scoreAtLevelStart = 0;
+        var corn = 0, cornAtLevelStart = 0;
+        var lives = 3;
+        var dist = 0, speed = 6, frame = 0, shake = 0;
+        var spawnTimer = 300, cornTimer = 620;
+        var obstacles = [], treats = [], particles = [];
+        var bubble = null, bubbleTimer = 260;
+        // --- polish systems: dust, clouds, motes, squash & stretch ---
+        var dust = [], motes = [], clouds = [];
+        var dustTimer = 0, squash = 0, wasGrounded = true, landTimer = 0;
+        for (var ci = 0; ci < 7; ci++) clouds.push({ x: rand(0, W), y: rand(8, 62), s: rand(0.6, 1.35), v: rand(0.12, 0.38) });
+        for (var mi = 0; mi < 26; mi++) motes.push({ x: rand(0, W), y: rand(50, GROUND - 20), r: rand(1, 2.6), ph: rand(0, 6.28), sp: rand(0.15, 0.5) });
+
+        var player = { y: 0, vy: 0, grounded: true, duck: false, inv: 0, run: 0, blink: 0, lane: 1, laneY: 392 };
+
+        var PLAYER_PHRASES = [
+          "Excuse me! Hawkeye coming through!",
+          "So. Much. RED.",
+          "Where's the exit?!",
+          "Go Hawks!",
+          "Don't mind me…",
+          "Almost there!"
+        ];
+        var CROWD_PHRASES = ["GO BIG RED!", "Husker Power!", "Hey — he's wearing GOLD!", "Get him!"];
+
+        /* ---------------- Sound (synthesized, no files) ---------------- */
+        var audioCtx = null, muted = false;
+        function ac() {
+          if (!audioCtx) {
+            try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+          }
+          if (audioCtx && audioCtx.state === "suspended") { audioCtx.resume(); }
+          return audioCtx;
+        }
+        function tone(freq, dur, type, vol, delay, slideTo) {
+          if (muted) return;
+          var a = ac(); if (!a) return;
+          var t = a.currentTime + (delay || 0);
+          var o = a.createOscillator(), g = a.createGain();
+          o.type = type || "square";
+          o.frequency.setValueAtTime(freq, t);
+          if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+          g.gain.setValueAtTime(vol || 0.06, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          o.connect(g); g.connect(a.destination);
+          o.start(t); o.stop(t + dur + 0.02);
+        }
+        function sJump() { tone(280, 0.16, "square", 0.05, 0, 640); }
+        function sCorn() { tone(880, 0.09, "square", 0.05); tone(1318, 0.14, "square", 0.05, 0.08); }
+        function sHit() { tone(180, 0.28, "sawtooth", 0.08, 0, 70); }
+        function sPass() { tone(520, 0.06, "sine", 0.03); }
+        function sFanfare() {
+          var notes = [523, 659, 784, 1046, 784, 1046];
+          for (var i = 0; i < notes.length; i++) tone(notes[i], 0.16, "square", 0.055, i * 0.13);
+        }
+        function sClick() { tone(660, 0.06, "square", 0.04); }
+
+        /* ---------------- Helpers ---------------- */
+        function rand(a, b) { return a + Math.random() * (b - a); }
+        function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+        function hash(n) { var s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); }
+        function rr(x, y, w, h, r) {
+          ctx.beginPath();
+          ctx.moveTo(x + r, y);
+          ctx.arcTo(x + w, y, x + w, y + h, r);
+          ctx.arcTo(x + w, y + h, x, y + h, r);
+          ctx.arcTo(x, y + h, x, y, r);
+          ctx.arcTo(x, y, x + w, y, r);
+          ctx.closePath();
+        }
+        function announce(msg) { document.getElementById("liveRegion").textContent = msg; }
+
+        /* ---------------- HUD / overlays ---------------- */
+        var hudScore = document.getElementById("hudScore"),
+            hudCorn = document.getElementById("hudCorn"),
+            hudHearts = document.getElementById("hudHearts"),
+            hudProgress = document.getElementById("hudProgress"),
+            hudYards = document.getElementById("hudYards"),
+            hudLevelLabel = document.getElementById("hudLevelLabel"),
+            hudLevelName = document.getElementById("hudLevelName");
+
+        var launch = document.getElementById("ovMenu");
+        var gameFrame = document.getElementById("gameFrame");
+        var directions = document.getElementById("howToPlay");
+        var overlays = {
+          complete: document.getElementById("ovComplete"),
+          over: document.getElementById("ovOver"),
+          win: document.getElementById("ovWin"),
+          pause: document.getElementById("ovPause")
+        };
+        function showOverlay(name) {
+          launch.hidden = name !== "menu";
+          gameFrame.hidden = name === "menu";
+          for (var k in overlays) overlays[k].classList.toggle("show", k === name);
+          // Autoplay only the video belonging to the visible overlay; pause the rest
+          var videoFor = { menu: "introVideo", win: "winVideo", over: "loseVideo" };
+          ["introVideo", "winVideo", "loseVideo"].forEach(function (id) {
+            var v = document.getElementById(id);
+            if (!v) return;
+            if (videoFor[name] === id) { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); }
+            else { v.pause(); }
+          });
+        }
+        function updateHUD() {
+          var L = LEVELS[level - 1];
+          var pct = Math.min(100, (dist / L.target) * 100);
+          var yardsLeft = Math.max(0, Math.ceil(L.yards * (1 - dist / L.target)));
+          hudScore.textContent = score;
+          hudCorn.textContent = "🌽 " + corn;
+          hudLevelLabel.textContent = "Level " + level + " of 3";
+          // Level 3 uses the same big buttons, but they swerve between lanes
+          var jb = document.getElementById("jumpBtn"), db = document.getElementById("duckBtn");
+          if (jb && db) {
+            if (level === 3) {
+              jb.innerHTML = '<span class="ctl-arrow">▲</span> Swerve Up';
+              db.innerHTML = 'Swerve Down <span class="ctl-arrow">▼</span>';
+              jb.setAttribute("aria-label", "Swerve up a lane");
+              db.setAttribute("aria-label", "Swerve down a lane");
+            } else {
+              jb.innerHTML = 'Jump <span class="ctl-arrow">▲</span>';
+              db.innerHTML = '<span class="ctl-arrow">▼</span> Duck';
+              jb.setAttribute("aria-label", "Jump");
+              db.setAttribute("aria-label", "Duck (hold)");
+            }
+          }
+          hudLevelName.textContent = L.name;
+          hudProgress.style.width = pct + "%";
+          hudYards.textContent = yardsLeft + " yds to go";
+          var pl = document.getElementById("hudProgressLabel");
+          if (pl) pl.textContent = level === 3 ? "Progress to the Hawkeye bus" : "Progress to the exit";
+          var hearts = "";
+          for (var i = 0; i < 3; i++) hearts += i < lives ? "♥" : '<span class="lost">♥</span>';
+          hudHearts.innerHTML = hearts;
+          hudHearts.setAttribute("aria-label", lives + " lives remaining");
+        }
+
+        /* ---------------- Game flow ---------------- */
+        function resetLevel(lv, freshRun) {
+          level = lv;
+          if (freshRun) { score = 0; corn = 0; lives = 3; }
+          scoreAtLevelStart = score; cornAtLevelStart = corn;
+          dist = 0; speed = LEVELS[lv - 1].startSpeed;
+          obstacles = []; treats = []; particles = []; dust = []; squash = 0; lastScoreShown = -1;
+          spawnTimer = 420; cornTimer = 500;
+          bubble = null; bubbleTimer = 300;
+          player.y = 0; player.vy = 0; player.grounded = true; player.duck = false; player.inv = 0;
+          player.lane = 1; player.laneY = LANE_Y[1];
+          shake = 0;
+          updateHUD();
+        }
+        function startGame() {
+          ac(); sClick();
+          resetLevel(1, true);
+          state = "playing";
+          showOverlay(null);
+          gameFrame.focus();
+          announce("Level 1: Down the Stairs. Run!");
+        }
+        function levelComplete() {
+          burst(480, 180, ["#efbb49", "#ffe95c", "#ffffff", "#51ff8a"], 34);
+          burst(220, 140, ["#efbb49", "#ffffff"], 18);
+          burst(740, 140, ["#efbb49", "#ffffff"], 18);
+          if (level < 3) {
+            state = "complete";
+            sFanfare();
+            document.getElementById("completeScore").textContent = score;
+            document.getElementById("completeCorn").textContent = corn;
+            document.getElementById("completeLives").textContent = lives;
+            if (level === 1) {
+              document.getElementById("completeTitle").textContent = "Stairs Cleared!";
+              document.getElementById("completeText").textContent = "You made it down to the concourse. One dash through the food stands to the gates!";
+              document.getElementById("nextLevelBtn").textContent = "Into the Concourse →";
+            } else {
+              document.getElementById("completeTitle").textContent = "Out the Gates!";
+              document.getElementById("completeText").textContent = "You burst out into the parking lot at sunset — but it's packed with tailgates and cars. No jumping here: swerve ↑ ↓ between lanes to reach the Hawkeye bus!";
+              document.getElementById("nextLevelBtn").textContent = "Into the Parking Lot →";
+            }
+            showOverlay("complete");
+            announce(level === 1 ? "Level 1 cleared! Head into the concourse." : "Level 2 cleared! Now swerve through the parking lot.");
+          } else {
+            state = "win";
+            sFanfare();
+            document.getElementById("winScore").textContent = score;
+            document.getElementById("winCorn").textContent = corn;
+            document.getElementById("winLives").textContent = lives;
+            showOverlay("win");
+            announce("You escaped the Sea of Red! You win!");
+          }
+        }
+        function gameOver() {
+          state = "over";
+          document.getElementById("overScore").textContent = score;
+          document.getElementById("overLevel").textContent = level;
+          document.getElementById("overCorn").textContent = corn;
+          document.getElementById("overText").textContent =
+            level === 1
+              ? "The crowd closed in on the stairs. So close to the concourse, too!"
+              : level === 2
+              ? "Caught between a hot dog cart and a hundred red hoodies. The exit was right there!"
+              : "Tripped over a tailgate grill in the parking lot — and the sea of red poured out of the gates behind you. The Hawkeye bus was right there!";
+          showOverlay("over");
+          announce("Game over. The sea of red got you on level " + level + ".");
+        }
+
+        /* ---------------- Spawning ---------------- */
+        var JUMP_TYPES = [
+          ["popcorn", "cooler", "soda"],
+          ["cart", "trash", "bucket", "puddle"]
+        ];
+        var DUCK_TYPES = [
+          ["banner", "sign"],
+          ["banner2", "pipe", "sign2"]
+        ];
+        function spawnObstacle() {
+          var duckIt = Math.random() < 0.38;
+          var type, w, h;
+          if (duckIt) {
+            type = pick(DUCK_TYPES[level - 1]);
+            w = type === "banner" || type === "banner2" ? 150 : 110;
+            h = 62;
+            obstacles.push({ type: type, kind: "duck", x: W + 70, w: w, h: h, passed: false });
+          } else {
+            type = pick(JUMP_TYPES[level - 1]);
+            if (type === "puddle") { w = 92; h = 16; }
+            else if (type === "cart") { w = 74; h = 62; }
+            else if (type === "cooler" || type === "trash") { w = 52; h = 56; }
+            else { w = 48; h = 48; }
+            obstacles.push({ type: type, kind: "jump", x: W + 70, w: w, h: h, passed: false, wob: rand(0, 6) });
+          }
+        }
+        function spawnCorn() {
+          var high = Math.random() < 0.5;
+          var n = 3, baseX = W + 60;
+          for (var i = 0; i < n; i++) {
+            var arc = Math.sin((i / (n - 1)) * Math.PI) * 26;
+            treats.push({
+              x: baseX + i * 52,
+              y: high ? GROUND - 148 - arc : GROUND - 66 - arc * 0.4,
+              got: false, bob: rand(0, 6)
+            });
+          }
+        }
+        /* ---- Level 3: lane dodger spawning ---- */
+        function moveLane(dir) {
+          if (state !== "playing" || level !== 3) return;
+          var nl = Math.max(0, Math.min(2, player.lane + dir));
+          if (nl !== player.lane) { player.lane = nl; tone(340 + (dir < 0 ? 120 : 0), 0.08, "square", 0.035, 0, 520); }
+        }
+        function spawnObstacleL3() {
+          var lane = Math.floor(rand(0, 3));
+          // occasionally block two lanes at once (never all three)
+          var types = ["car", "cone", "grill", "tailgate", "cooler3"];
+          var type = pick(types);
+          var w = type === "car" ? 118 : type === "tailgate" ? 88 : type === "grill" ? 62 : type === "cooler3" ? 54 : 40;
+          var h = type === "car" ? 52 : 46;
+          obstacles.push({ type: type, kind: "lane", lane: lane, x: W + 80, w: w, h: h, passed: false, wob: rand(0, 6) });
+          if (Math.random() < 0.28) {
+            var lane2 = (lane + (Math.random() < 0.5 ? 1 : 2)) % 3;
+            var type2 = pick(types);
+            obstacles.push({ type: type2, kind: "lane", lane: lane2, x: W + 80 + rand(0, 30), w: type2 === "car" ? 118 : 64, h: 46, passed: false, wob: rand(0, 6) });
+          }
+        }
+        function spawnCornL3() {
+          var lane = Math.floor(rand(0, 3));
+          for (var i = 0; i < 3; i++) {
+            treats.push({ x: W + 60 + i * 54, y: LANE_Y[lane] - 52, got: false, bob: rand(0, 6) });
+          }
+        }
+        function burst(x, y, colors, n) {
+          for (var i = 0; i < n; i++) {
+            particles.push({
+              x: x, y: y,
+              vx: rand(-3.4, 3.4), vy: rand(-4.6, -0.6),
+              life: rand(22, 42), max: 42,
+              color: pick(colors), size: rand(2.5, 5.5)
+            });
+          }
+        }
+        function puff(x, y, big) {
+          dust.push({ x: x + rand(-6, 6), y: y + rand(-2, 2), vx: rand(-1.6, -0.4), vy: rand(-0.9, -0.15), r: big ? rand(6, 11) : rand(3, 6.5), life: rand(18, 30), max: 30 });
+          if (dust.length > 90) dust.splice(0, dust.length - 90);
+        }
+        var lastScoreShown = -1;
+        function bumpScore() {
+          if (score === lastScoreShown) return;
+          lastScoreShown = score;
+          hudScore.classList.remove("bump");
+          // force reflow so the pop can replay
+          void hudScore.offsetWidth;
+          hudScore.classList.add("bump");
+          setTimeout(function(){ hudScore.classList.remove("bump"); }, 130);
+        }
+
+        /* ---------------- Update ---------------- */
+        function jump() {
+          if (state !== "playing") return;
+          if (level === 3) { moveLane(-1); return; }
+          if (player.grounded) {
+            player.vy = -15.2;
+            player.grounded = false;
+            player.duck = false;
+            sJump();
+          }
+        }
+        function hitObstacle() {
+          lives--;
+          player.inv = 105;
+          shake = 11;
+          sHit();
+          burst(185, (level === 3 ? player.laneY : GROUND + player.y) - 60, ["#efbb49", "#ffffff", "#b62c40"], 16);
+          updateHUD();
+          if (lives <= 0) { gameOver(); }
+          else announce("Ouch! " + lives + (lives === 1 ? " life" : " lives") + " left.");
+        }
+        function update(f) {
+          frame++;
+          player.run += 0.32 * f * (speed / 6);
+          if (player.inv > 0) player.inv -= f;
+          // Ambient drift runs in every state so menus feel alive
+          for (var cix = 0; cix < clouds.length; cix++) { clouds[cix].x -= clouds[cix].v * f; if (clouds[cix].x < -90) { clouds[cix].x = W + 90; clouds[cix].y = rand(8, 62); } }
+          for (var dix = dust.length - 1; dix >= 0; dix--) { var dp = dust[dix]; dp.x += dp.vx * f - 0.35 * f; dp.y += dp.vy * f; dp.r += 0.12 * f; dp.life -= f; if (dp.life <= 0) dust.splice(dix, 1); }
+          if (state === "menu") { dustTimer -= f; if (dustTimer <= 0) { puff(160 + rand(0, 14), GROUND + 8, false); dustTimer = rand(6, 11); } }
+          if (state !== "playing") { for (var pix = particles.length - 1; pix >= 0; pix--) { var pp = particles[pix]; pp.x += pp.vx * f; pp.y += pp.vy * f; pp.vy += 0.18 * f; pp.life -= f; if (pp.life <= 0) particles.splice(pix, 1); } }
+
+          if (state !== "playing") return;
+
+          var L = LEVELS[level - 1];
+          var t = Math.min(1, dist / L.target);
+          speed = L.startSpeed + (L.endSpeed - L.startSpeed) * t;
+          dist += speed * f;
+          score += Math.round(speed * f * 0.14);
+          bumpScore();
+          if (squash > 0) squash = Math.max(0, squash - 0.09 * f);
+          if (landTimer > 0) landTimer -= f;
+
+          // Player physics
+          if (level === 3) {
+            // Lane dodger: no gravity — glide toward the chosen lane
+            player.laneY += (LANE_Y[player.lane] - player.laneY) * Math.min(1, 0.22 * f);
+            if (player.grounded) {
+              dustTimer -= f;
+              if (dustTimer <= 0) { puff(160 + rand(0, 14), player.laneY + 8, false); dustTimer = rand(4, 8); }
+            }
+          }
+          wasGrounded = player.grounded;
+          if (level !== 3 && !player.grounded) {
+            player.vy += (player.duck ? 1.5 : 0.72) * f;
+            player.y += player.vy * f;
+            if (player.y >= 0) { player.y = 0; player.vy = 0; player.grounded = true; }
+          }
+          if (!wasGrounded && player.grounded) {
+            squash = 1; landTimer = 10;
+            puff(172, GROUND + 6, true); puff(196, GROUND + 6, true); puff(184, GROUND + 4, false);
+          }
+          // Running dust trail
+          if (level !== 3 && player.grounded && !player.duck) {
+            dustTimer -= f;
+            if (dustTimer <= 0) { puff(160 + rand(0, 14), GROUND + 8, false); dustTimer = rand(4, 8); }
+          }
+
+          // Spawning
+          spawnTimer -= speed * f;
+          if (spawnTimer <= 0) {
+            if (level === 3) { spawnObstacleL3(); spawnTimer = rand(400, 600) - t * 80; }
+            else { spawnObstacle(); spawnTimer = rand(430, 640) - t * 90; }
+          }
+          cornTimer -= speed * f;
+          if (cornTimer <= 0) {
+            if (level === 3) { spawnCornL3(); cornTimer = rand(560, 980); }
+            else { spawnCorn(); cornTimer = rand(560, 980); }
+          }
+
+          // Speech bubbles
+          bubbleTimer -= f;
+          if (bubbleTimer <= 0) {
+            var fromCrowd = Math.random() < 0.45;
+            var phrases = level === 3 && !fromCrowd
+              ? ["There's the Hawkeye bus!", "Mind the grill!", "Swerve! Swerve!", "Almost to the bus!", "Excuse me — tailgate coming through!"]
+              : (fromCrowd ? CROWD_PHRASES : PLAYER_PHRASES);
+            bubble = {
+              text: fromCrowd && level !== 3 ? pick(CROWD_PHRASES) : pick(phrases),
+              crowd: fromCrowd, life: 150
+            };
+            bubbleTimer = rand(330, 560);
+          }
+          if (bubble) { bubble.life -= f; if (bubble.life <= 0) bubble = null; }
+
+          // Obstacles
+          var px = 148, pw = player.duck && player.grounded && level !== 3 ? 66 : 50;
+          var ph = player.duck && player.grounded && level !== 3 ? 54 : 94;
+          var pTop = level === 3 ? player.laneY - ph : GROUND + player.y - ph;
+          var pBot = level === 3 ? player.laneY : GROUND + player.y;
+          var i, o;
+          for (i = obstacles.length - 1; i >= 0; i--) {
+            o = obstacles[i];
+            o.x -= speed * f;
+            if (!o.passed && o.x + o.w < px) { o.passed = true; score += 15; sPass(); }
+            if (o.x + o.w < -80) { obstacles.splice(i, 1); continue; }
+            var oTop, oBot;
+            if (o.kind === "duck") { oTop = GROUND - 122; oBot = GROUND - 58; }
+            else if (o.kind === "lane") { oTop = LANE_Y[o.lane] - o.h; oBot = LANE_Y[o.lane]; }
+            else { oTop = GROUND - o.h; oBot = GROUND; }
+            var inset = 9;
+            if (player.inv <= 0 &&
+                px + pw - inset > o.x + inset && px + inset < o.x + o.w - inset &&
+                pBot - 4 > oTop && pTop < oBot - 2) {
+              hitObstacle();
+              obstacles.splice(i, 1);
+              if (state !== "playing") return;
+            }
+          }
+
+          // Corn
+          var cx = px + pw / 2, cy = pTop + ph / 2;
+          for (i = treats.length - 1; i >= 0; i--) {
+            var c = treats[i];
+            c.x -= speed * f;
+            if (c.x < -40) { treats.splice(i, 1); continue; }
+            var dx = c.x - cx, dy = c.y - cy;
+            if (dx * dx + dy * dy < 52 * 52) {
+              treats.splice(i, 1);
+              corn++; score += 50;
+              sCorn();
+              burst(c.x, c.y, ["#efbb49", "#ffe95c", "#7ac74f"], 8);
+              updateHUD();
+            }
+          }
+
+          // Particles
+          for (i = particles.length - 1; i >= 0; i--) {
+            var p = particles[i];
+            p.x += p.vx * f; p.y += p.vy * f; p.vy += 0.18 * f; p.life -= f;
+            if (p.life <= 0) particles.splice(i, 1);
+          }
+          if (shake > 0) shake = Math.max(0, shake - 0.7 * f);
+
+          updateHUD();
+          if (dist >= L.target) levelComplete();
+        }
+
+        /* ---------------- Drawing: scenes ---------------- */
+        function drawCrowdRow(y, rowIdx, scroll, density) {
+          var spacing = 34;
+          var off = -((scroll * 0.25 + rowIdx * 13) % spacing);
+          for (var x = off; x < W + spacing; x += spacing) {
+            var i = Math.round((x + scroll * 0.25) / spacing) + rowIdx * 57;
+            var h1 = hash(i), h2 = hash(i + 999);
+            if (h1 > density) continue;
+            var bounce = Math.abs(Math.sin(frame * 0.09 + i * 1.7)) * (2 + h2 * 2.5);
+            var headY = y + (h2 - 0.5) * 5 - bounce;
+            var skin = ["#f2c094", "#c68863", "#8d5a3b", "#ffe0bd"][Math.floor(h2 * 4) % 4];
+            var goldFan = h1 < 0.045;
+            var waving = h2 > 0.82;
+            // waving arm behind body
+            if (waving) {
+              ctx.strokeStyle = skin; ctx.lineWidth = 3.5; ctx.lineCap = "round";
+              var waveA = Math.sin(frame * 0.22 + i) * 5;
+              ctx.beginPath(); ctx.moveTo(x + 8, headY + 12); ctx.lineTo(x + 14 + waveA, headY - 2); ctx.stroke();
+              ctx.fillStyle = "#ffffff";
+              ctx.beginPath(); ctx.arc(x + 14 + waveA, headY - 5, 3.2, 0, Math.PI * 2); ctx.fill();
+            }
+            // body
+            ctx.fillStyle = goldFan ? "#151312" : ["#b62c40", "#932a39", "#c44755", "#792735"][Math.floor(h1 * 40) % 4];
+            rr(x - 9, headY + 7, 18, 15, 6); ctx.fill();
+            // head
+            ctx.fillStyle = skin;
+            ctx.beginPath(); ctx.arc(x, headY, 7.5, 0, Math.PI * 2); ctx.fill();
+            // eyes (tiny, lively)
+            ctx.fillStyle = "#251313";
+            ctx.fillRect(x - 3.4, headY - 0.5, 1.6, 1.6); ctx.fillRect(x + 1.8, headY - 0.5, 1.6, 1.6);
+            // cap / hair
+            ctx.fillStyle = goldFan ? "#efbb49" : (h2 > 0.5 ? "#712b38" : "#52262d");
+            ctx.beginPath(); ctx.arc(x, headY - 2, 7.5, Math.PI, Math.PI * 2); ctx.fill();
+            ctx.fillRect(x - 7.5, headY - 2.6, 15, 2.6);
+          }
+        }
+        function drawCloud(x, y, s) {
+          ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+          ctx.fillStyle = "rgba(255,255,255,.92)";
+          ctx.beginPath();
+          ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.arc(18, -4, 20, 0, Math.PI * 2); ctx.arc(38, 0, 15, 0, Math.PI * 2); ctx.arc(19, 6, 18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "rgba(180,220,245,.55)";
+          ctx.beginPath(); ctx.ellipse(19, 8, 26, 7, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+
+        function drawLevel1() {
+          // sky band
+          var sky = ctx.createLinearGradient(0, 0, 0, 150);
+          sky.addColorStop(0, "#5db7ef"); sky.addColorStop(0.55, "#8fd0f7"); sky.addColorStop(1, "#d8f2ff");
+          ctx.fillStyle = sky; ctx.fillRect(0, 0, W, 150);
+          // sun with slow rotating rays
+          ctx.save(); ctx.translate(872, 38); ctx.rotate(frame * 0.004);
+          ctx.strokeStyle = "rgba(255,214,64,.55)"; ctx.lineWidth = 4; ctx.lineCap = "round";
+          for (var sr = 0; sr < 8; sr++) { ctx.rotate(Math.PI / 4); ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(0, -34); ctx.stroke(); }
+          ctx.restore();
+          ctx.fillStyle = "#ffd740"; ctx.beginPath(); ctx.arc(872, 38, 19, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#ffe98a"; ctx.beginPath(); ctx.arc(868, 34, 12, 0, Math.PI * 2); ctx.fill();
+          // drifting clouds
+          for (var cl = 0; cl < clouds.length; cl++) drawCloud(clouds[cl].x, clouds[cl].y, clouds[cl].s);
+          // stadium sign
+          ctx.fillStyle = "#712b38";
+          rr(268, 14, 424, 52, 10); ctx.fill();
+          ctx.fillStyle = "#efbb49";
+          ctx.font = "30px 'Luckiest Guy', sans-serif";
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText("MEMORIAL STADIUM", 480, 41);
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "900 12px Nunito, sans-serif";
+          ctx.fillText("· LINCOLN, NEBRASKA ·", 480, 84);
+          // light towers
+          ctx.fillStyle = "#5a6a75";
+          ctx.fillRect(58, 30, 7, 96); ctx.fillRect(895, 30, 7, 96);
+          ctx.fillStyle = "#fff8d6";
+          for (var li = 0; li < 4; li++) { ctx.beginPath(); ctx.arc(46 + li * 9, 26, 4, 0, Math.PI * 2); ctx.arc(883 + li * 9, 26, 4, 0, Math.PI * 2); ctx.fill(); }
+
+          // stands: sea of red
+          ctx.fillStyle = "#8f1220";
+          ctx.fillRect(0, 104, W, 268);
+          ctx.fillStyle = "rgba(255,255,255,.06)";
+          for (var r = 0; r < 6; r++) ctx.fillRect(0, 104 + r * 45, W, 3);
+          for (r = 0; r < 6; r++) drawCrowdRow(126 + r * 42, r, dist, 0.97);
+
+          // stair aisle the player escapes down (lighter wedge behind track)
+          ctx.fillStyle = "#cfd6da";
+          ctx.beginPath();
+          ctx.moveTo(0, 372); ctx.lineTo(W, 372); ctx.lineTo(W, GROUND + 4); ctx.lineTo(0, GROUND + 4); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#aeb8bd";
+          var railOff = -(dist % 130);
+          for (var rx = railOff; rx < W + 130; rx += 130) {
+            ctx.fillRect(rx, 388, 6, 62);
+          }
+          ctx.fillStyle = "#8d979d";
+          ctx.fillRect(0, 384, W, 7);
+
+          drawGroundStairs();
+        }
+        function drawGroundStairs() {
+          // scrolling stair treads underfoot
+          ctx.fillStyle = "#e8edef";
+          ctx.fillRect(0, GROUND, W, H - GROUND);
+          var stepW = 78, off = -(dist % stepW);
+          var idxBase = Math.floor(dist / stepW);
+          for (var x = off - stepW; x < W + stepW; x += stepW) {
+            var idx = idxBase + Math.round((x - off) / stepW);
+            var drop = (idx % 4) * 9;
+            ctx.fillStyle = ["#dfe6ea", "#d3dce1", "#c7d2d8", "#bcc9cf"][((idx % 4) + 4) % 4];
+            ctx.fillRect(x, GROUND + drop, stepW, H - GROUND - drop);
+            ctx.fillStyle = "#9fb0b9";
+            ctx.fillRect(x, GROUND + drop, stepW, 4);
+            ctx.fillStyle = "#efbb49";
+            ctx.fillRect(x, GROUND + drop, 5, H - GROUND - drop);
+          }
+          // red carpet edge at bottom
+          ctx.fillStyle = "#a60320";
+          ctx.fillRect(0, H - 14, W, 14);
+        }
+
+        function drawLevel2() {
+          // concourse interior
+          var wall = ctx.createLinearGradient(0, 0, 0, GROUND);
+          wall.addColorStop(0, "#f6e8dc"); wall.addColorStop(1, "#ecd9c8");
+          ctx.fillStyle = wall; ctx.fillRect(0, 0, W, GROUND);
+          // ceiling
+          ctx.fillStyle = "#8a4a3a";
+          ctx.fillRect(0, 0, W, 46);
+          ctx.fillStyle = "#6e382b";
+          ctx.fillRect(0, 46, W, 8);
+          // ceiling lights
+          var loff = -(dist * 0.85 % 190);
+          for (var x = loff; x < W + 190; x += 190) {
+            ctx.fillStyle = "#fff3b0";
+            rr(x + 55, 14, 80, 16, 8); ctx.fill();
+            ctx.fillStyle = "rgba(255,243,176,.20)";
+            ctx.beginPath();
+            ctx.moveTo(x + 63, 30); ctx.lineTo(x + 127, 30); ctx.lineTo(x + 155, 120); ctx.lineTo(x + 35, 120); ctx.closePath(); ctx.fill();
+          }
+          // red stripe on wall
+          ctx.fillStyle = "#b62c40";
+          ctx.fillRect(0, 300, W, 16);
+          ctx.fillStyle = "#a60320";
+          ctx.fillRect(0, 316, W, 5);
+
+          // concession stands (parallax)
+          var soff = -(dist * 0.55 % 640);
+          var stands = ["POPCORN", "HOT DOGS", "SODA", "PRETZELS"];
+          for (x = soff - 640; x < W + 640; x += 640) {
+            var sIdx = Math.round((x + dist * 0.55) / 640);
+            var label = stands[((sIdx % 4) + 4) % 4];
+            // awning
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(x + 30, 118, 240, 26);
+            ctx.fillStyle = "#b62c40";
+            for (var aw = 0; aw < 6; aw++) ctx.fillRect(x + 30 + aw * 40, 118, 20, 26);
+            // sign
+            ctx.fillStyle = "#251313";
+            rr(x + 55, 76, 190, 38, 8); ctx.fill();
+            ctx.fillStyle = "#efbb49";
+            ctx.font = "21px 'Luckiest Guy', sans-serif";
+            ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText(label, x + 150, 96);
+            // counter + body
+            ctx.fillStyle = "#cbb59e";
+            ctx.fillRect(x + 42, 144, 216, 110);
+            ctx.fillStyle = "#8a6f52";
+            ctx.fillRect(x + 42, 196, 216, 10);
+            ctx.fillStyle = "#5f4630";
+            ctx.fillRect(x + 42, 238, 216, 16);
+            // vendor (red, of course)
+            ctx.fillStyle = "#f2c094";
+            ctx.beginPath(); ctx.arc(x + 150, 168, 13, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#b62c40";
+            rr(x + 132, 180, 36, 26, 8); ctx.fill();
+            ctx.beginPath(); ctx.arc(x + 150, 159, 13, Math.PI, Math.PI * 2); ctx.fill();
+          }
+
+          // pillars (faster parallax)
+          var poff = -(dist * 0.9 % 470);
+          for (x = poff - 470; x < W + 470; x += 470) {
+            ctx.fillStyle = "#d9c3ac";
+            ctx.fillRect(x, 54, 44, GROUND - 54);
+            ctx.fillStyle = "#bfa586";
+            ctx.fillRect(x, 54, 44, 12); ctx.fillRect(x, GROUND - 16, 44, 16);
+            ctx.fillStyle = "#b62c40";
+            ctx.font = "900 11px Nunito, sans-serif";
+            ctx.textAlign = "center";
+            ctx.save();
+            ctx.translate(x + 22, 210); ctx.rotate(-Math.PI / 2);
+            ctx.fillText("GO BIG RED", 0, 4);
+            ctx.restore();
+          }
+
+          // EXIT sign ahead — grows as you progress
+          var L = LEVELS[1];
+          var prog = level === 2 ? Math.min(1, dist / L.target) : 0;
+          var ew = 74 + prog * 66, eh = 30 + prog * 26;
+          ctx.fillStyle = "#123524";
+          rr(W - ew - 26, 66, ew, eh, 7); ctx.fill();
+          ctx.fillStyle = "#51ff8a";
+          ctx.font = Math.round(eh * 0.62) + "px 'Luckiest Guy', sans-serif";
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText("EXIT →", W - ew / 2 - 26, 66 + eh / 2 + 2);
+
+          // floating dust motes in the light
+          for (var mt = 0; mt < motes.length; mt++) {
+            var mo = motes[mt];
+            var mx = (mo.x + Math.sin(frame * 0.02 + mo.ph) * 14 + W) % W;
+            var my = mo.y + Math.cos(frame * 0.015 * mo.sp + mo.ph) * 10;
+            ctx.fillStyle = "rgba(255,235,170," + (0.25 + 0.2 * Math.sin(frame * 0.05 + mo.ph)) + ")";
+            ctx.beginPath(); ctx.arc(mx, my, mo.r, 0, Math.PI * 2); ctx.fill();
+          }
+          // floor tiles
+          ctx.fillStyle = "#b08968";
+          ctx.fillRect(0, GROUND, W, H - GROUND);
+          ctx.fillStyle = "#9c774f";
+          ctx.fillRect(0, GROUND, W, 6);
+          var toff = -(dist % 86);
+          ctx.strokeStyle = "rgba(70,45,25,.35)"; ctx.lineWidth = 3;
+          for (x = toff; x < W + 86; x += 86) {
+            ctx.beginPath(); ctx.moveTo(x, GROUND + 8); ctx.lineTo(x - 22, H); ctx.stroke();
+          }
+          ctx.beginPath(); ctx.moveTo(0, GROUND + 44); ctx.lineTo(W, GROUND + 44); ctx.stroke();
+        }
+
+        function drawLevel3() {
+          // Sunset sky
+          var sky3 = ctx.createLinearGradient(0, 0, 0, 250);
+          sky3.addColorStop(0, "#2b2350"); sky3.addColorStop(0.45, "#c94f3d"); sky3.addColorStop(0.8, "#ff9a3d"); sky3.addColorStop(1, "#ffd36b");
+          ctx.fillStyle = sky3; ctx.fillRect(0, 0, W, 250);
+          // low sun
+          ctx.fillStyle = "#ffdf6b"; ctx.beginPath(); ctx.arc(820, 178, 42, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "rgba(255,223,107,.35)"; ctx.beginPath(); ctx.arc(820, 178, 62, 0, Math.PI * 2); ctx.fill();
+          for (var cl3 = 0; cl3 < clouds.length; cl3++) { ctx.globalAlpha = 0.5; drawCloud(clouds[cl3].x, clouds[cl3].y + 10, clouds[cl3].s * 0.8); ctx.globalAlpha = 1; }
+          // stadium silhouette behind the lot
+          ctx.fillStyle = "#4a1620";
+          ctx.fillRect(40, 108, 560, 118);
+          ctx.fillRect(90, 78, 460, 34);
+          ctx.fillStyle = "#efbb49"; ctx.font = "22px 'Luckiest Guy', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText("MEMORIAL STADIUM", 320, 96);
+          ctx.fillStyle = "#fff3b0";
+          for (var li3 = 0; li3 < 10; li3++) { ctx.beginPath(); ctx.arc(70 + li3 * 56, 126, 3.5, 0, Math.PI * 2); ctx.fill(); }
+          ctx.fillStyle = "#5a6a75"; ctx.fillRect(28, 52, 6, 70); ctx.fillRect(606, 52, 6, 70);
+          ctx.fillStyle = "#fff8d6";
+          for (var li4 = 0; li4 < 4; li4++) { ctx.beginPath(); ctx.arc(16 + li4 * 9, 48, 4, 0, Math.PI * 2); ctx.arc(594 + li4 * 9, 48, 4, 0, Math.PI * 2); ctx.fill(); }
+          // tailgate tents (parallax, behind the lanes)
+          var toff3 = -(dist * 0.45 % 420);
+          for (var tx = toff3 - 420; tx < W + 420; tx += 420) {
+            var tIdx = Math.round((tx + dist * 0.45) / 420);
+            var isGold = ((tIdx % 5) + 5) % 5 === 3;
+            ctx.fillStyle = isGold ? "#efbb49" : "#b62c40";
+            ctx.beginPath(); ctx.moveTo(tx + 30, 232); ctx.lineTo(tx + 105, 196); ctx.lineTo(tx + 180, 232); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.fillRect(tx + 102, 196, 4, 52); ctx.fillRect(tx + 36, 232, 4, 18); ctx.fillRect(tx + 168, 232, 4, 18);
+            ctx.fillStyle = "#ffffff"; ctx.font = "900 10px Nunito, sans-serif"; ctx.textAlign = "center";
+            ctx.fillText(isGold ? "GO HAWKS!" : "GO BIG RED", tx + 105, 222);
+          }
+          // asphalt lot
+          ctx.fillStyle = "#34343e"; ctx.fillRect(0, 238, W, H - 238);
+          ctx.fillStyle = "#2b2b33"; ctx.fillRect(0, 238, W, 8);
+          // lane surfaces — alternating tints so the three lanes read clearly
+          for (var ln = 0; ln < 3; ln++) {
+            ctx.fillStyle = ln % 2 ? "rgba(255,255,255,.045)" : "rgba(0,0,0,.10)";
+            ctx.fillRect(0, LANE_Y[ln] - 37, W, 74);
+            if (player.lane === ln && state === "playing") {
+              ctx.fillStyle = "rgba(255,205,0,.10)"; ctx.fillRect(0, LANE_Y[ln] - 37, W, 74);
+            }
+          }
+          // scrolling dashed lane dividers
+          ctx.fillStyle = "#f5f0dc";
+          var dashOff = -(dist % 64);
+          for (var dy3 = 0; dy3 < 4; dy3++) {
+            var lineY = 281 + dy3 * 74;
+            for (var dx3 = dashOff - 64; dx3 < W + 64; dx3 += 64) ctx.fillRect(dx3, lineY - 2, 36, 4);
+          }
+          // lane direction arrows
+          ctx.fillStyle = "rgba(255,255,255,.20)"; ctx.font = "28px 'Luckiest Guy', sans-serif"; ctx.textAlign = "center";
+          var aoff = -(dist * 0.9 % 300);
+          for (var ax = aoff; ax < W + 300; ax += 300) for (var al = 0; al < 3; al++) ctx.fillText("›", ax + 60, LANE_Y[al] - 8);
+          // Hawkeye bus sign — grows as you get close
+          var prog3 = Math.min(1, dist / LEVELS[2].target);
+          var bw = 118 + prog3 * 70, bh = 34 + prog3 * 22;
+          ctx.fillStyle = "#151312"; rr(W - bw - 22, 58, bw, bh, 8); ctx.fill();
+          ctx.strokeStyle = "#efbb49"; ctx.lineWidth = 3; rr(W - bw - 22, 58, bw, bh, 8); ctx.stroke();
+          ctx.fillStyle = "#efbb49"; ctx.font = Math.round(bh * 0.52) + "px 'Luckiest Guy', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText("🚌 HAWKEYE BUS →", W - bw / 2 - 22, 58 + bh / 2 + 1);
+          ctx.fillStyle = "#ffffff"; ctx.font = "900 11px Nunito, sans-serif"; ctx.textAlign = "left";
+          ctx.fillText("↑ ↓  SWERVE TO DODGE", 18, 262);
+        }
+        function drawObstacleL3(o) {
+          var gy = LANE_Y[o.lane];
+          ctx.save();
+          // soft shadow
+          ctx.fillStyle = "rgba(0,0,0,.30)"; ctx.beginPath(); ctx.ellipse(o.x + o.w / 2, gy + 5, o.w / 2, 6, 0, 0, Math.PI * 2); ctx.fill();
+          if (o.type === "car") {
+            var carCols = ["#b62c40", "#a60320", "#c44755", "#e8edef", "#8d979d"];
+            var col = carCols[Math.floor(hash(o.x * 0.01 + o.lane * 7) * carCols.length) % carCols.length];
+            ctx.fillStyle = col; rr(o.x, gy - 34, o.w, 30, 8); ctx.fill();
+            ctx.fillStyle = col; rr(o.x + 22, gy - 50, o.w - 48, 20, 7); ctx.fill();
+            ctx.fillStyle = "#bfe6fb"; ctx.fillRect(o.x + 28, gy - 46, 22, 13); ctx.fillRect(o.x + o.w - 52, gy - 46, 22, 13);
+            ctx.fillStyle = "#fff3b0"; ctx.beginPath(); ctx.arc(o.x + 6, gy - 20, 4.5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#251313";
+            ctx.beginPath(); ctx.arc(o.x + 20, gy - 3, 9, 0, Math.PI * 2); ctx.arc(o.x + o.w - 20, gy - 3, 9, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#c0c6cc"; ctx.beginPath(); ctx.arc(o.x + 20, gy - 3, 4, 0, Math.PI * 2); ctx.arc(o.x + o.w - 20, gy - 3, 4, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#ffffff"; ctx.font = "900 9px Nunito, sans-serif"; ctx.textAlign = "center"; ctx.fillText("GBR", o.x + o.w / 2, gy - 14);
+          } else if (o.type === "cone") {
+            ctx.fillStyle = "#ff7a1a";
+            ctx.beginPath(); ctx.moveTo(o.x + 6, gy); ctx.lineTo(o.x + 20, gy - 44); ctx.lineTo(o.x + 34, gy); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = "#ffffff"; ctx.fillRect(o.x + 13, gy - 28, 14, 8);
+            ctx.fillStyle = "#e05e00"; ctx.fillRect(o.x + 2, gy - 5, 36, 5);
+          } else if (o.type === "grill") {
+            // smoking tailgate grill
+            ctx.fillStyle = "rgba(230,230,230,.55)";
+            for (var sm = 0; sm < 3; sm++) {
+              var smx = o.x + 16 + sm * 15 + Math.sin(frame * 0.09 + sm * 2 + o.wob) * 4;
+              var smy = gy - 58 - ((frame * 0.7 + sm * 16) % 26);
+              ctx.beginPath(); ctx.arc(smx, smy, 5 + sm, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.fillStyle = "#222228"; rr(o.x + 6, gy - 38, o.w - 12, 30, 7); ctx.fill();
+            ctx.fillStyle = "#ff6b35"; ctx.fillRect(o.x + 12, gy - 36, o.w - 24, 5);
+            ctx.strokeStyle = "#222228"; ctx.lineWidth = 4; ctx.lineCap = "round";
+            ctx.beginPath(); ctx.moveTo(o.x + 14, gy - 8); ctx.lineTo(o.x + 10, gy); ctx.moveTo(o.x + o.w - 14, gy - 8); ctx.lineTo(o.x + o.w - 10, gy); ctx.stroke();
+            ctx.fillStyle = "#ffffff"; ctx.font = "900 8px Nunito, sans-serif"; ctx.textAlign = "center"; ctx.fillText("HOT!", o.x + o.w / 2, gy - 18);
+          } else if (o.type === "tailgate") {
+            // folding table + umbrella + cups
+            ctx.strokeStyle = "#5a6a75"; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(o.x + o.w / 2, gy - 62); ctx.lineTo(o.x + o.w / 2, gy - 22); ctx.stroke();
+            ctx.fillStyle = "#b62c40";
+            ctx.beginPath(); ctx.moveTo(o.x + 8, gy - 60); ctx.quadraticCurveTo(o.x + o.w / 2, gy - 86, o.x + o.w - 8, gy - 60); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = "#e8edef"; ctx.fillRect(o.x + 4, gy - 24, o.w - 8, 7);
+            ctx.strokeStyle = "#8d979d"; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(o.x + 12, gy - 17); ctx.lineTo(o.x + 8, gy); ctx.moveTo(o.x + o.w - 12, gy - 17); ctx.lineTo(o.x + o.w - 8, gy); ctx.stroke();
+            ctx.fillStyle = "#b62c40"; ctx.fillRect(o.x + 18, gy - 33, 9, 10); ctx.fillRect(o.x + o.w - 28, gy - 33, 9, 10);
+            ctx.fillStyle = "#efbb49"; ctx.fillRect(o.x + o.w / 2 - 5, gy - 33, 10, 10);
+          } else {
+            // cooler3 — red cooler (same family as Level 1/2)
+            ctx.fillStyle = "#b62c40"; rr(o.x, gy - 40, o.w, 40, 6); ctx.fill();
+            ctx.fillStyle = "#ffffff"; rr(o.x - 2, gy - 51, o.w + 4, 14, 6); ctx.fill();
+            ctx.fillStyle = "#ffd9de"; ctx.font = "900 9px Nunito, sans-serif"; ctx.textAlign = "center"; ctx.fillText("GBR", o.x + o.w / 2, gy - 12);
+          }
+          ctx.restore();
+        }
+
+        /* ---------------- Drawing: entities ---------------- */
+        function drawCorn(c) {
+          var bobY = Math.sin(frame * 0.08 + c.bob) * 4;
+          // pulsing golden glow + sparkles so corn pops against the red
+          var glowR = 26 + Math.sin(frame * 0.12 + c.bob) * 5;
+          var grd = ctx.createRadialGradient(c.x, c.y + bobY, 2, c.x, c.y + bobY, glowR);
+          grd.addColorStop(0, "rgba(255,205,0,.5)"); grd.addColorStop(1, "rgba(255,205,0,0)");
+          ctx.fillStyle = grd; ctx.beginPath(); ctx.arc(c.x, c.y + bobY, glowR, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "rgba(255,255,255,.9)";
+          var spk = (frame * 0.07 + c.bob) % (Math.PI * 2);
+          ctx.fillRect(c.x + Math.cos(spk) * 18 - 1, c.y + bobY + Math.sin(spk) * 14 - 1, 2.4, 2.4);
+          ctx.fillRect(c.x - Math.cos(spk) * 16 - 1, c.y + bobY - Math.sin(spk) * 12 - 1, 2, 2);
+          ctx.save();
+          ctx.translate(c.x, c.y + bobY);
+          ctx.rotate(Math.sin(frame * 0.05 + c.bob) * 0.25);
+          // husk
+          ctx.fillStyle = "#5da23a";
+          ctx.beginPath(); ctx.ellipse(-9, 12, 6, 13, 0.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(9, 12, 6, 13, -0.5, 0, Math.PI * 2); ctx.fill();
+          // cob
+          ctx.fillStyle = "#efbb49";
+          ctx.beginPath(); ctx.ellipse(0, 0, 11, 17, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#e0a800";
+          for (var ky = -11; ky <= 11; ky += 7.5) { ctx.fillRect(-10, ky, 20, 1.8); }
+          for (var kx = -6; kx <= 6; kx += 6) { ctx.fillRect(kx, -15, 1.8, 30); }
+          ctx.restore();
+        }
+
+        function drawObstacle(o) {
+          if (o.kind === "lane") { drawObstacleL3(o); return; }
+          var gy = GROUND;
+          ctx.save();
+          if (o.type === "popcorn") {
+            // striped bucket, tipped, popcorn spilling
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.moveTo(o.x + 4, gy); ctx.lineTo(o.x + 12, gy - 40); ctx.lineTo(o.x + 38, gy - 40); ctx.lineTo(o.x + 44, gy); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = "#b62c40";
+            ctx.fillRect(o.x + 10, gy - 40, 7, 40); ctx.fillRect(o.x + 26, gy - 40, 7, 40);
+            ctx.fillStyle = "#251313"; ctx.font = "900 8px Nunito, sans-serif"; ctx.textAlign = "center";
+            ctx.fillText("POP", o.x + 24, gy - 20);
+            ctx.fillStyle = "#fff6d8";
+            var puffs = [[8, -44], [20, -48], [32, -44], [24, -52]];
+            for (var i = 0; i < puffs.length; i++) { ctx.beginPath(); ctx.arc(o.x + puffs[i][0], gy + puffs[i][1], 7, 0, Math.PI * 2); ctx.fill(); }
+            ctx.beginPath(); ctx.arc(o.x + 50, gy - 4, 5, 0, Math.PI * 2); ctx.arc(o.x + 58, gy - 2, 4, 0, Math.PI * 2); ctx.fill();
+          } else if (o.type === "soda") {
+            // spill puddle + cup
+            ctx.fillStyle = "#b5651d";
+            ctx.beginPath(); ctx.ellipse(o.x + 24, gy - 3, 26, 6, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#d98e4a";
+            ctx.beginPath(); ctx.ellipse(o.x + 18, gy - 4, 12, 3.4, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.save();
+            ctx.translate(o.x + 38, gy - 10); ctx.rotate(1.9);
+            ctx.fillStyle = "#b62c40"; ctx.fillRect(-7, -14, 14, 26);
+            ctx.fillStyle = "#ffffff"; ctx.fillRect(-7, -4, 14, 6);
+            ctx.restore();
+            ctx.strokeStyle = "#e8edef"; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(o.x + 44, gy - 22); ctx.lineTo(o.x + 52, gy - 34); ctx.stroke();
+          } else if (o.type === "cooler") {
+            ctx.fillStyle = "#b62c40";
+            rr(o.x, gy - 42, 52, 42, 6); ctx.fill();
+            ctx.fillStyle = "#ffffff";
+            rr(o.x - 2, gy - 54, 56, 15, 6); ctx.fill();
+            ctx.fillStyle = "#a60320";
+            ctx.fillRect(o.x + 18, gy - 30, 16, 6);
+            ctx.fillStyle = "#ffd9de";
+            ctx.font = "900 9px Nunito, sans-serif"; ctx.textAlign = "center";
+            ctx.fillText("GBR", o.x + 26, gy - 12);
+          } else if (o.type === "cart") {
+            // hot dog cart
+            ctx.fillStyle = "#c0c6cc";
+            rr(o.x, gy - 46, 74, 40, 6); ctx.fill();
+            ctx.fillStyle = "#8d979d"; ctx.fillRect(o.x, gy - 46, 74, 9);
+            // umbrella
+            ctx.fillStyle = "#b62c40";
+            ctx.beginPath(); ctx.moveTo(o.x + 4, gy - 62); ctx.quadraticCurveTo(o.x + 37, gy - 92, o.x + 70, gy - 62); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath(); ctx.moveTo(o.x + 24, gy - 68); ctx.quadraticCurveTo(o.x + 37, gy - 84, o.x + 50, gy - 68); ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = "#5a6a75"; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(o.x + 37, gy - 64); ctx.lineTo(o.x + 37, gy - 46); ctx.stroke();
+            ctx.fillStyle = "#251313"; ctx.font = "900 10px Nunito, sans-serif"; ctx.textAlign = "center";
+            ctx.fillText("DOGS", o.x + 37, gy - 20);
+            ctx.fillStyle = "#333";
+            ctx.beginPath(); ctx.arc(o.x + 14, gy - 2, 7, 0, Math.PI * 2); ctx.arc(o.x + 60, gy - 2, 7, 0, Math.PI * 2); ctx.fill();
+          } else if (o.type === "trash") {
+            ctx.fillStyle = "#5f7a61";
+            ctx.beginPath();
+            ctx.moveTo(o.x + 5, gy); ctx.lineTo(o.x + 9, gy - 48); ctx.lineTo(o.x + 43, gy - 48); ctx.lineTo(o.x + 47, gy); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = "#48604b"; ctx.fillRect(o.x + 3, gy - 54, 46, 8);
+            ctx.fillStyle = "#38503c";
+            ctx.fillRect(o.x + 14, gy - 40, 4, 30); ctx.fillRect(o.x + 24, gy - 40, 4, 30); ctx.fillRect(o.x + 34, gy - 40, 4, 30);
+            ctx.fillStyle = "#fff6d8";
+            ctx.beginPath(); ctx.arc(o.x + 16, gy - 58, 6, 0, Math.PI * 2); ctx.arc(o.x + 34, gy - 57, 5, 0, Math.PI * 2); ctx.fill();
+          } else if (o.type === "bucket") {
+            // mop bucket
+            ctx.fillStyle = "#efbb49";
+            ctx.beginPath();
+            ctx.moveTo(o.x + 4, gy); ctx.lineTo(o.x + 9, gy - 34); ctx.lineTo(o.x + 41, gy - 34); ctx.lineTo(o.x + 46, gy); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = "#7ec8f2"; ctx.fillRect(o.x + 10, gy - 34, 30, 5);
+            ctx.strokeStyle = "#8a6f52"; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(o.x + 40, gy - 30); ctx.lineTo(o.x + 54, gy - 56); ctx.stroke();
+            ctx.fillStyle = "#e8edef";
+            rr(o.x + 46, gy - 66, 13, 13, 4); ctx.fill();
+            ctx.fillStyle = "#251313"; ctx.font = "900 8px Nunito, sans-serif"; ctx.textAlign = "center";
+            ctx.fillText("WET", o.x + 25, gy - 14);
+          } else if (o.type === "puddle") {
+            ctx.fillStyle = "#7ec8f2";
+            ctx.beginPath(); ctx.ellipse(o.x + o.w / 2, gy - 4, o.w / 2, 8, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#bfe6fb";
+            ctx.beginPath(); ctx.ellipse(o.x + o.w / 2 - 10, gy - 5, o.w / 4, 3.6, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#b62c40"; ctx.font = "900 10px Nunito, sans-serif"; ctx.textAlign = "center";
+            ctx.fillText("SODA SPILL!", o.x + o.w / 2, gy - 20);
+          } else if (o.kind === "duck") {
+            var topY = gy - 122, botY = gy - 58;
+            if (o.type === "banner" || o.type === "banner2") {
+              var sway = Math.sin(frame * 0.08 + o.x * 0.02) * 3;
+              ctx.fillStyle = "#5a6a75";
+              ctx.fillRect(o.x + 2, topY - 26, 5, 150);
+              ctx.fillRect(o.x + o.w - 7, topY - 26, 5, 150);
+              ctx.save();
+              ctx.translate(o.x + o.w / 2, topY); ctx.rotate(sway * 0.004); ctx.translate(-(o.x + o.w / 2), -topY);
+              ctx.fillStyle = o.type === "banner" ? "#b62c40" : "#a60320";
+              rr(o.x, topY, o.w, botY - topY + Math.abs(sway), 8); ctx.fill();
+              ctx.restore();
+              ctx.fillStyle = o.type === "banner" ? "#b62c40" : "#a60320";
+              rr(o.x, topY, o.w, botY - topY, 8); ctx.fill();
+              ctx.fillStyle = "#ffffff";
+              ctx.font = (o.w > 130 ? 21 : 17) + "px 'Luckiest Guy', sans-serif";
+              ctx.textAlign = "center"; ctx.textBaseline = "middle";
+              ctx.fillText(o.type === "banner" ? "GO BIG RED!" : "HUSKER NATION", o.x + o.w / 2, (topY + botY) / 2 + 1);
+              // dangling streamers
+              ctx.strokeStyle = "#efbb49"; ctx.lineWidth = 3;
+              for (var s = 0; s < 4; s++) {
+                var sx = o.x + 18 + s * ((o.w - 36) / 3);
+                ctx.beginPath(); ctx.moveTo(sx, botY);
+                ctx.quadraticCurveTo(sx + Math.sin(frame * 0.15 + s) * 5, botY + 10, sx, botY + 17); ctx.stroke();
+              }
+            } else if (o.type === "pipe") {
+              ctx.fillStyle = "#8d979d";
+              rr(o.x, topY + 6, o.w, 34, 12); ctx.fill();
+              ctx.fillStyle = "#6d787e";
+              ctx.fillRect(o.x + 14, topY + 6, 9, 34); ctx.fillRect(o.x + o.w - 23, topY + 6, 9, 34);
+              ctx.fillStyle = "#b62c40";
+              ctx.beginPath(); ctx.arc(o.x + o.w / 2, topY + 52, 11, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = "#a60320";
+              ctx.fillRect(o.x + o.w / 2 - 2.5, topY + 40, 5, 8);
+              ctx.fillStyle = "#251313"; ctx.font = "900 10px Nunito, sans-serif"; ctx.textAlign = "center";
+              ctx.fillText("LOW PIPE — DUCK!", o.x + o.w / 2, topY - 4);
+              // drips
+              ctx.fillStyle = "#7ec8f2";
+              var drip = (frame * 2.2) % 52;
+              ctx.beginPath(); ctx.arc(o.x + 30, botY + drip, 3.4, 0, Math.PI * 2); ctx.fill();
+            } else {
+              // hanging section / exit sign (sign, sign2)
+              ctx.strokeStyle = "#5a6a75"; ctx.lineWidth = 4;
+              ctx.beginPath();
+              ctx.moveTo(o.x + 16, 0); ctx.lineTo(o.x + 16, topY);
+              ctx.moveTo(o.x + o.w - 16, 0); ctx.lineTo(o.x + o.w - 16, topY);
+              ctx.stroke();
+              var isExit = o.type === "sign2";
+              ctx.fillStyle = isExit ? "#123524" : "#251313";
+              rr(o.x, topY, o.w, botY - topY, 9); ctx.fill();
+              ctx.fillStyle = isExit ? "#51ff8a" : "#efbb49";
+              ctx.font = "19px 'Luckiest Guy', sans-serif";
+              ctx.textAlign = "center"; ctx.textBaseline = "middle";
+              ctx.fillText(isExit ? "EXIT ↓" : (level === 1 ? "SECTION 12" : "GATE B →"), o.x + o.w / 2, (topY + botY) / 2 + 1);
+              ctx.fillStyle = "rgba(255,255,255,.75)";
+              ctx.font = "900 9px Nunito, sans-serif";
+              ctx.fillText("MIND YOUR HEAD", o.x + o.w / 2, botY - 11);
+            }
+          }
+          ctx.restore();
+        }
+
+        function drawPlayer() {
+          var px = 148;
+          var ducking = level !== 3 && player.duck && player.grounded;
+          var bounce = player.grounded && !ducking ? Math.abs(Math.sin(player.run)) * 4.5 : 0;
+          var feetY = level === 3 ? player.laneY - bounce : GROUND + player.y - bounce;
+
+          // shadow
+          var shScale = level === 3 ? 1 : 1 - Math.min(0.55, -player.y / 320);
+          ctx.fillStyle = "rgba(20,10,5,.28)";
+          ctx.beginPath();
+          ctx.ellipse(px + 26, (level === 3 ? player.laneY : GROUND) + 10, 34 * shScale, 7 * shScale, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // speed streaks behind the runner at full pace
+          if (state === "playing" && player.grounded && !ducking) {
+            ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 3; ctx.lineCap = "round";
+            for (var sl = 0; sl < 3; sl++) {
+              var sy = feetY - 78 + sl * 26 + Math.sin(frame * 0.4 + sl) * 3;
+              var sLen = 18 + ((frame * 3 + sl * 27) % 22);
+              ctx.beginPath(); ctx.moveTo(px - 18 - sl * 6, sy); ctx.lineTo(px - 18 - sl * 6 - sLen, sy); ctx.stroke();
+            }
+          }
+          // squash & stretch: stretch while airborne, squash on landing
+          var sqX = 1, sqY = 1;
+          if (!player.grounded) { var st = Math.max(-0.14, Math.min(0.16, -player.vy * 0.009)); sqY = 1 + st; sqX = 1 - st * 0.6; }
+          else if (squash > 0) { sqY = 1 - squash * 0.16; sqX = 1 + squash * 0.2; }
+          ctx.save();
+          ctx.translate(px + 26, feetY); ctx.scale(sqX, sqY); ctx.translate(-(px + 26), -feetY);
+          // forward lean grows with speed
+          ctx.translate(px + 26, feetY); ctx.rotate(player.grounded && !ducking ? 0.045 + speed * 0.002 : 0); ctx.translate(-(px + 26), -feetY);
+
+          if (player.inv > 0 && state === "playing" && Math.floor(frame / 5) % 2 === 0) ctx.globalAlpha = 0.35;
+
+          var swing = Math.sin(player.run);
+          var swing2 = Math.sin(player.run + Math.PI);
+
+          if (ducking) {
+            // ---- crouched / sliding pose ----
+            // trailing leg
+            ctx.strokeStyle = "#2b2b30"; ctx.lineWidth = 10; ctx.lineCap = "round";
+            ctx.beginPath(); ctx.moveTo(px + 26, feetY - 22); ctx.lineTo(px - 2, feetY - 8); ctx.lineTo(px - 8, feetY - 1); ctx.stroke();
+            // lead leg
+            ctx.beginPath(); ctx.moveTo(px + 30, feetY - 22); ctx.lineTo(px + 52, feetY - 10); ctx.lineTo(px + 62, feetY - 1); ctx.stroke();
+            // shoes
+            ctx.fillStyle = "#efbb49";
+            rr(px - 18, feetY - 7, 17, 8, 4); ctx.fill();
+            rr(px + 56, feetY - 7, 17, 8, 4); ctx.fill();
+            // body leaned forward
+            ctx.fillStyle = "#151312";
+            rr(px + 2, feetY - 56, 52, 36, 13); ctx.fill();
+            ctx.fillStyle = "#efbb49";
+            ctx.fillRect(px + 2, feetY - 30, 52, 6);
+            ctx.fillStyle = "#efbb49"; ctx.font = "900 10px Nunito, sans-serif"; ctx.textAlign = "center";
+            ctx.fillText("IOWA", px + 28, feetY - 36);
+            // arm sweeping low
+            ctx.strokeStyle = "#f2c094"; ctx.lineWidth = 8;
+            ctx.beginPath(); ctx.moveTo(px + 44, feetY - 46); ctx.lineTo(px + 62, feetY - 26); ctx.stroke();
+            // head low
+            ctx.fillStyle = "#f2c094";
+            ctx.beginPath(); ctx.arc(px + 62, feetY - 52, 14, 0, Math.PI * 2); ctx.fill();
+            // cap
+            ctx.fillStyle = "#151312";
+            ctx.beginPath(); ctx.arc(px + 62, feetY - 56, 14, Math.PI * 1.02, Math.PI * 2.02); ctx.fill();
+            ctx.fillStyle = "#efbb49"; ctx.fillRect(px + 62, feetY - 58, 19, 5);
+            ctx.fillStyle = "#efbb49"; ctx.font = "900 11px Nunito, sans-serif";
+            ctx.fillText("I", px + 60, feetY - 57);
+            // eye + grin
+            ctx.fillStyle = "#251313";
+            ctx.beginPath(); ctx.arc(px + 68, feetY - 51, 1.9, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "#251313"; ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.arc(px + 67, feetY - 46, 4.6, 0.15, Math.PI * 0.75); ctx.stroke();
+          } else {
+            // ---- running pose ----
+            var hipY = feetY - 44;
+            ctx.lineCap = "round";
+            // back leg
+            ctx.strokeStyle = "#2b2b30"; ctx.lineWidth = 10;
+            var bFootX = px + 24 + swing2 * 17, bFootY = player.grounded ? feetY - Math.max(0, -swing2) * 9 : feetY - 12;
+            ctx.beginPath(); ctx.moveTo(px + 24, hipY); ctx.lineTo(px + 24 + swing2 * 8, hipY + 20); ctx.lineTo(bFootX, bFootY); ctx.stroke();
+            // front leg
+            var fFootX = px + 28 + swing * 17, fFootY = player.grounded ? feetY - Math.max(0, -swing) * 9 : feetY - 4;
+            ctx.beginPath(); ctx.moveTo(px + 28, hipY); ctx.lineTo(px + 28 + swing * 8, hipY + 20); ctx.lineTo(fFootX, fFootY); ctx.stroke();
+            // shoes (gold)
+            ctx.fillStyle = "#efbb49";
+            rr(bFootX - 3, bFootY - 6, 17, 8, 4); ctx.fill();
+            rr(fFootX - 3, fFootY - 6, 17, 8, 4); ctx.fill();
+            // gold scarf streaming behind
+            ctx.strokeStyle = "#efbb49"; ctx.lineWidth = 7;
+            ctx.beginPath();
+            ctx.moveTo(px + 8, feetY - 82);
+            ctx.quadraticCurveTo(px - 12, feetY - 78 + Math.sin(frame * 0.3) * 5, px - 26, feetY - 68 + Math.sin(frame * 0.3 + 1) * 7);
+            ctx.stroke();
+            // torso — black Iowa jersey
+            ctx.fillStyle = "#151312";
+            rr(px + 4, feetY - 92, 46, 52, 13); ctx.fill();
+            ctx.fillStyle = "#efbb49";
+            ctx.fillRect(px + 4, feetY - 56, 46, 6);
+            ctx.font = "900 12px Nunito, sans-serif"; ctx.textAlign = "center";
+            ctx.fillText("IOWA", px + 27, feetY - 74);
+            ctx.font = "15px 'Luckiest Guy', sans-serif";
+            ctx.fillText("7", px + 27, feetY - 60);
+            // back arm
+            ctx.strokeStyle = "#f2c094"; ctx.lineWidth = 8;
+            ctx.beginPath(); ctx.moveTo(px + 10, feetY - 84); ctx.lineTo(px + 2 + swing * 10, feetY - 62); ctx.stroke();
+            // front arm pumping
+            ctx.beginPath(); ctx.moveTo(px + 44, feetY - 84); ctx.lineTo(px + 56 + swing2 * 9, feetY - 64); ctx.stroke();
+            ctx.fillStyle = "#151312";
+            ctx.beginPath(); ctx.arc(px + 46, feetY - 86, 8, 0, Math.PI * 2); ctx.fill();
+            // head
+            ctx.fillStyle = "#f2c094";
+            ctx.beginPath(); ctx.arc(px + 30, feetY - 106, 15, 0, Math.PI * 2); ctx.fill();
+            // ear
+            ctx.beginPath(); ctx.arc(px + 17, feetY - 104, 4, 0, Math.PI * 2); ctx.fill();
+            // cap: black with gold brim + I
+            ctx.fillStyle = "#151312";
+            ctx.beginPath(); ctx.arc(px + 30, feetY - 110, 15, Math.PI * 1.02, Math.PI * 2.02); ctx.fill();
+            ctx.fillStyle = "#efbb49";
+            rr(px + 30, feetY - 112, 21, 5.5, 2.5); ctx.fill();
+            ctx.font = "900 12px Nunito, sans-serif";
+            ctx.fillText("I", px + 28, feetY - 109);
+            // determined face
+            ctx.fillStyle = "#251313";
+            ctx.beginPath(); ctx.arc(px + 37, feetY - 104, 2, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "#251313"; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(px + 33, feetY - 111); ctx.lineTo(px + 41, feetY - 109.5); ctx.stroke(); // brow
+            ctx.beginPath(); ctx.arc(px + 38, feetY - 96, 5, Math.PI * 1.1, Math.PI * 1.75); ctx.stroke(); // open grin
+          }
+          ctx.globalAlpha = 1;
+          ctx.restore();
+
+          // speech bubble
+          if (bubble && state === "playing") {
+            ctx.font = "900 14px Nunito, sans-serif";
+            var tw = ctx.measureText(bubble.text).width + 22;
+            var bx, by = (level === 3 ? player.laneY - 168 : GROUND + player.y - 168);
+            if (bubble.crowd) { bx = W - tw - 26; by = level === 3 ? 150 : 120; }
+            else bx = Math.min(px + 6, W - tw - 10);
+            ctx.fillStyle = bubble.crowd ? "#b62c40" : "#ffffff";
+            rr(bx, by, tw, 32, 10); ctx.fill();
+            ctx.beginPath();
+            if (bubble.crowd) { ctx.moveTo(bx + tw - 30, by + 32); ctx.lineTo(bx + tw - 16, by + 32); ctx.lineTo(bx + tw - 24, by + 44); }
+            else { ctx.moveTo(bx + 22, by + 32); ctx.lineTo(bx + 36, by + 32); ctx.lineTo(bx + 27, by + 44); }
+            ctx.closePath(); ctx.fill();
+            ctx.fillStyle = bubble.crowd ? "#ffffff" : "#251313";
+            ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText(bubble.text, bx + tw / 2, by + 17);
+          }
+        }
+
+        function drawChasers() {
+          // A couple of red fans jogging behind you — the sea is closing in!
+          if (level === 3) return;
+          if (state !== "playing" && state !== "menu") return;
+          var baseX = 26 + Math.sin(frame * 0.05) * 5;
+          var bob = Math.abs(Math.sin(player.run * 1.15)) * 5;
+          for (var i = 0; i < 2; i++) {
+            var x = baseX - i * 34, yOff = i * 16, s = 0.82 - i * 0.1;
+            ctx.save();
+            ctx.translate(x, GROUND + yOff - bob * (i === 0 ? 1 : 0.6));
+            ctx.scale(s, s);
+            ctx.strokeStyle = "#5a1f1f"; ctx.lineWidth = 8; ctx.lineCap = "round";
+            var sw = Math.sin(player.run * 1.15 + i * 2);
+            ctx.beginPath(); ctx.moveTo(14, -38); ctx.lineTo(14 + sw * 10, -2); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(14, -38); ctx.lineTo(14 - sw * 10, -2); ctx.stroke();
+            ctx.fillStyle = "#b62c40";
+            rr(-2, -78, 34, 44, 10); ctx.fill();
+            ctx.fillStyle = "#ffffff"; ctx.font = "900 10px Nunito, sans-serif"; ctx.textAlign = "center";
+            ctx.fillText("N", 14, -50);
+            ctx.strokeStyle = "#f2c094"; ctx.lineWidth = 7;
+            ctx.beginPath(); ctx.moveTo(28, -70); ctx.lineTo(42, -56 + sw * 5); ctx.stroke();
+            ctx.fillStyle = "#f2c094";
+            ctx.beginPath(); ctx.arc(14, -90, 12, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#a60320";
+            ctx.beginPath(); ctx.arc(14, -93, 12, Math.PI, Math.PI * 2); ctx.fill();
+            ctx.fillRect(2, -94, 24, 3.4);
+            ctx.restore();
+          }
+        }
+
+        /* ---------------- Render ---------------- */
+        function render() {
+          ctx.save();
+          if (shake > 0) ctx.translate(rand(-shake, shake) * 0.5, rand(-shake, shake) * 0.5);
+          if (level === 1) drawLevel1(); else if (level === 2) drawLevel2(); else drawLevel3();
+          var i;
+          for (i = 0; i < treats.length; i++) drawCorn(treats[i]);
+          for (i = 0; i < obstacles.length; i++) drawObstacle(obstacles[i]);
+          drawChasers();
+          // dust puffs (behind player, above ground)
+          for (i = 0; i < dust.length; i++) {
+            var dpu = dust[i];
+            ctx.globalAlpha = Math.max(0, (dpu.life / dpu.max)) * 0.32;
+            ctx.fillStyle = level === 1 ? "#ffffff" : level === 3 ? "#d8d2c4" : "#e8d5b5";
+            ctx.beginPath(); ctx.arc(dpu.x, dpu.y, dpu.r, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+          drawPlayer();
+          // soft vignette for depth
+          var vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.55, W / 2, H / 2, H * 0.95);
+          vig.addColorStop(0, "rgba(0,0,0,0)"); vig.addColorStop(1, "rgba(20,5,5,.16)");
+          ctx.fillStyle = vig; ctx.fillRect(0, 0, W, H);
+          // particles
+          for (i = 0; i < particles.length; i++) {
+            var p = particles[i];
+            ctx.globalAlpha = Math.max(0, p.life / p.max);
+            ctx.fillStyle = p.color;
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+          // finish gate flash when close
+          if (state === "playing") {
+            var L = LEVELS[level - 1];
+            var remain = 1 - dist / L.target;
+            if (remain < 0.09) {
+              var gx = W - 60 - remain * 900;
+              var gBase = level === 3 ? LANE_Y[1] + 74 : GROUND;
+              ctx.fillStyle = level === 3 ? "#151312" : "#123524";
+              ctx.fillRect(gx, gBase - 190, 12, 190);
+              ctx.fillRect(gx + 96, gBase - 190, 12, 190);
+              ctx.fillStyle = level === 3 ? "#efbb49" : "#51ff8a";
+              rr(gx - 8, gBase - 216, 124, 30, 7); ctx.fill();
+              ctx.fillStyle = "#123524";
+              if (level === 3) ctx.fillStyle = "#151312";
+              ctx.font = "19px 'Luckiest Guy', sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+              ctx.fillText(level === 3 ? "🚌 BUS!" : "EXIT!", gx + 54, gBase - 200);
+              // checkered top
+              for (var cx2 = 0; cx2 < 6; cx2++) {
+                ctx.fillStyle = cx2 % 2 ? "#ffffff" : "#151312";
+                ctx.fillRect(gx + cx2 * 18, gBase - 186, 18, 9);
+              }
+            }
+          }
+          ctx.restore();
+        }
+
+        /* ---------------- Main loop ---------------- */
+        var lastTs = 0;
+        function loop(ts) {
+          requestAnimationFrame(loop);
+          if (!lastTs) lastTs = ts;
+          var f = Math.min(2.2, (ts - lastTs) / 16.667);
+          lastTs = ts;
+          if (state === "menu") { frame++; player.run += 0.3 * f; dist += 2.2 * f; }
+          update(f);
+          render();
+        }
+        requestAnimationFrame(loop);
+
+        /* ---------------- Input ---------------- */
+        function setDuck(v) {
+          if (state !== "playing") return;
+          if (level === 3) { if (v) moveLane(1); return; }
+          player.duck = v;
+        }
+        document.addEventListener("keydown", function (e) {
+          if (directions.open || (e.code === "Enter" && e.target.closest("button, a, video"))) return;
+          if (e.code === "Space" || e.code === "ArrowUp" || e.code === "KeyW") {
+            if (state === "playing") { e.preventDefault(); if (!e.repeat) jump(); }
+          } else if (e.code === "ArrowDown" || e.code === "KeyS") {
+            if (state === "playing") { e.preventDefault(); setDuck(true); }
+          } else if (e.code === "KeyP" || e.code === "Escape") {
+            if (state === "playing") pauseGame();
+            else if (state === "paused") resumeGame();
+          } else if (e.code === "Enter") {
+            if (state === "menu") startGame();
+            else if (state === "complete") goNextLevel();
+            else if (state === "win" || state === "over") startGame();
+          }
+        });
+        document.addEventListener("keyup", function (e) {
+          if (e.code === "ArrowDown" || e.code === "KeyS") setDuck(false);
+        });
+
+        var jumpBtn = document.getElementById("jumpBtn");
+        var duckBtn = document.getElementById("duckBtn");
+        jumpBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); jumpBtn.classList.add("pressed"); jump(); });
+        jumpBtn.addEventListener("pointerup", function () { jumpBtn.classList.remove("pressed"); });
+        jumpBtn.addEventListener("pointerleave", function () { jumpBtn.classList.remove("pressed"); });
+        duckBtn.addEventListener("pointerdown", function (e) { e.preventDefault(); duckBtn.classList.add("pressed"); setDuck(true); });
+        function duckOff() { duckBtn.classList.remove("pressed"); setDuck(false); }
+        duckBtn.addEventListener("pointerup", duckOff);
+        duckBtn.addEventListener("pointerleave", duckOff);
+        duckBtn.addEventListener("pointercancel", duckOff);
+        canvas.addEventListener("pointerdown", function (e) {
+          if (state !== "playing") return;
+          if (level === 3) {
+            var rect = canvas.getBoundingClientRect();
+            var cy = (e.clientY - rect.top) * (H / rect.height);
+            if (cy < player.laneY - 20) moveLane(-1); else if (cy > player.laneY - 60) moveLane(1);
+          } else jump();
+        });
+
+        /* ---------------- Buttons ---------------- */
+        function pauseGame() {
+          if (state !== "playing") return;
+          state = "paused";
+          showOverlay("pause");
+          announce("Paused.");
+        }
+        function resumeGame() {
+          if (state !== "paused") return;
+          state = "playing";
+          showOverlay(null);
+          sClick();
+        }
+        function goNextLevel() {
+          sClick();
+          var next = Math.min(3, level + 1);
+          resetLevel(next, false);
+          state = "playing";
+          showOverlay(null);
+          announce(next === 2
+            ? "Level 2: Through the Concourse. Watch for carts and low pipes!"
+            : "Level 3: Parking Lot Dash. Swerve up and down between lanes to dodge cars and tailgates — reach the Hawkeye bus!");
+        }
+        document.getElementById("helpLink").addEventListener("click", function (e) {
+          e.preventDefault();
+          directions.showModal();
+        });
+        document.getElementById("startBtn").addEventListener("click", startGame);
+        document.getElementById("nextLevelBtn").addEventListener("click", goNextLevel);
+        document.getElementById("retryBtn").addEventListener("click", function () {
+          ac(); sClick();
+          score = scoreAtLevelStart; corn = cornAtLevelStart; lives = 3;
+          resetLevel(level, false);
+          state = "playing";
+          showOverlay(null);
+          announce("Trying level " + level + " again.");
+        });
+        document.getElementById("restartBtn").addEventListener("click", startGame);
+        document.getElementById("playAgainBtn").addEventListener("click", startGame);
+        document.getElementById("pauseRestartBtn").addEventListener("click", startGame);
+        document.getElementById("resumeBtn").addEventListener("click", resumeGame);
+        document.getElementById("pauseBtn").addEventListener("click", function () {
+          if (state === "playing") pauseGame();
+          else if (state === "paused") resumeGame();
+        });
+        var soundBtn = document.getElementById("soundBtn");
+        soundBtn.addEventListener("click", function () {
+          muted = !muted;
+          soundBtn.textContent = muted ? "🔇 Muted" : "🔊 Sound";
+          soundBtn.setAttribute("aria-label", muted ? "Turn sound on" : "Turn sound off");
+          if (!muted) sClick();
+        });
+
+        resetLevel(1, true);
+        state = "menu";
+        showOverlay("menu");
+        updateHUD();
+      })();
+    </script>
+  </body>
+</html>
